@@ -37,9 +37,12 @@ from .surveys import ECB_SPF, SPF_CPI_URL, parse_spf_cpi, us_spf_yoy
 TRAIN_START = "1960-01"
 FUEL_MIN_TRAIN = 60  # months before the pump-price nowcast replaces the crude-oil one (UK pump prices start in 2003)
 # What the nowcast is built from, besides crude oil: the series whose average y/y rate, in its latest month, signals
-# the print that is not yet published.  Pump prices where they exist; in Japan the Tokyo CPI, which is published
-# at the end of its own month, four weeks before the national index.
-NOWCAST = {"US": ("gasoline",), "UK": ("gasoline", "diesel"), "EA": ("gasoline", "diesel"), "JP": ("tokyo",)}
+# the print that is not yet published.  Pump prices in the US and the UK; in Japan the Tokyo CPI, which is published
+# at the end of its own month, four weeks before the national index; in the euro area the HICPs of its four largest
+# economies, whose flash estimates come out at the end of their month, before the euro-area flash.
+NOWCAST = {"US": ("gasoline",), "UK": ("gasoline", "diesel"), "EA": ("hicp_de", "hicp_fr", "hicp_it", "hicp_es"), "JP": ("tokyo",)}
+# Where the signal averages several series: their weights (approximate euro-area HICP country weights).
+NOWCAST_WEIGHTS = {"EA": {"hicp_de": 0.27, "hicp_fr": 0.20, "hicp_it": 0.17, "hicp_es": 0.12}}
 
 ECB_HICP = "ICP/M.U2.N.{}.4.INX"
 
@@ -64,6 +67,11 @@ EXTRA = {
         "diesel": (Series("ecoil", "diesel", how="mean"), "cost"),
         "heating_oil": (Series("ecoil", "heating_oil", how="mean"), "cost"),
         "natgas": (fred("PNGASEUUSDM", lag=1), "cost"),
+        # National HICPs, known at the end of their own month through the flash estimates (data/manual/ea_flash.csv).
+        "hicp_de": (Series("flash", "DE"), "own"),
+        "hicp_fr": (Series("flash", "FR"), "own"),
+        "hicp_it": (Series("flash", "IT"), "own"),
+        "hicp_es": (Series("flash", "ES"), "own"),
     },
     "JP": {
         # Tokyo CPI (Statistics Bureau): all items; less food and energy; energy; food.  Known in its own month.
@@ -175,9 +183,16 @@ def extra_columns(dl: Downloader, code: str, index: pd.PeriodIndex) -> tuple[pd.
 # ------------------------------------------------------------------ nowcast
 
 def nowcast_signal(extras: pd.DataFrame, code: str) -> pd.Series | None:
-    """Average y/y rate of the economy's nowcast series that are available (None without any)."""
-    cols = [f"{n}_yoy" for n in NOWCAST.get(code, ()) if f"{n}_yoy" in extras]
-    return extras[cols].mean(axis=1, skipna=False) if cols else None
+    """Average y/y rate of the economy's nowcast series (weighted where ``NOWCAST_WEIGHTS`` says so).
+
+    None without any of them; NaN in a month where one of them is missing.
+    """
+    names = [n for n in NOWCAST.get(code, ()) if f"{n}_yoy" in extras]
+    if not names:
+        return None
+    w = pd.Series({f"{n}_yoy": NOWCAST_WEIGHTS.get(code, {}).get(n, 1.0) for n in names})
+    X = extras[list(w.index)]
+    return (X * w).sum(axis=1, min_count=len(w)) / w.sum()
 
 
 def nowcast(frame: pd.DataFrame, gasoline_yoy: pd.Series | None = None, min_train: int = 120,
@@ -369,15 +384,18 @@ def pilot_sets(dl: Downloader, code: str, frame: pd.DataFrame, groups: dict, h: 
 
 
 def run_pilot(store: dict, dl: Downloader, codes, horizons=HORIZONS, models=PILOT_MODELS, start: str = "2000-01",
-              n_jobs: int = 1, progress=None, bottomup: bool = True, sets=None, end: str | None = None) -> dict:
+              n_jobs: int = 1, progress=None, bottomup: bool = True, sets=None, end: str | None = None,
+              base_effect: bool = True) -> dict:
     """Backtest the pilot sets and the bottom-up model: {(economy, h, set, model): results}.
 
     ``sets`` restricts the direct-model feature sets that are run (default: all); ``start`` and ``end``
-    bound the forecast origins.
+    bound the forecast origins.  ``base_effect``: the models forecast relative to the base-effect
+    path where the main models do (``backtest.BASE_HORIZONS``), as in the stored pilot backtests
+    since 29 November 2026.
     """
     from .backtest import model_zoo, run_jobs
 
-    specs = {s.name: replace(s, base_horizons=()) for s in model_zoo(1)}  # as in the pilot backtests
+    specs = {s.name: s if base_effect else replace(s, base_horizons=()) for s in model_zoo(1)}
     frames, jobs, comps = {}, [], {}
     span = dict(start=start) if end is None else dict(start=start, end=end)
     for c in codes:
@@ -511,6 +529,42 @@ def adoption(results: dict, baseline: dict, code: str, split: str = "2013-01") -
             if r["candidate"] == name:
                 r.update({"wins": wins, "vs median": ratio, "adopted": winner == name})
     return winner, pd.DataFrame(rows)
+
+
+SHORT_HORIZONS = (3, 6)
+
+
+def adoption_by_horizon(results: dict, baseline: dict, code: str, horizons=SHORT_HORIZONS,
+                        split: str = "2013-01") -> dict[int, str]:
+    """Where the economy-wide rule adopts nothing: a combination for a single short horizon.
+
+    Rule, fixed on 29 November 2026 before the rerun with the base-effect models: at each of
+    ``horizons``, the first of ``CANDIDATES`` whose RMSE is lower than both the six models on the
+    current features and the headline it would replace (``live_baseline``), over the full sample
+    and in each sub-period.  Returns {horizon: candidate}.
+    """
+    from .evaluation import target_month
+
+    out = {}
+    cut = pd.Period(split, "M")
+    for h in horizons:
+        F = medians(results, code, h)
+        live = live_baseline(baseline, code, h)
+        if F.empty or "current" not in F or live is None:
+            continue
+        for name in CANDIDATES:
+            if name not in F:
+                continue
+            d = pd.concat([F[[name, "current"]], live["forecast"].rename("live"), live[["actual", "rw"]]], axis=1).dropna()
+            if len(d) < 48:
+                continue
+            tm = target_month(d.index, h)
+            mse = lambda x, col: float(((x["actual"] - x[col]) ** 2).mean())
+            parts = (d, d[tm < cut], d[tm >= cut])
+            if all(mse(x, name) < min(mse(x, "current"), mse(x, "live")) for x in parts):
+                out[h] = name
+                break
+    return out
 
 
 def score_sets(results: dict, code: str, split: str = "2013-01") -> pd.DataFrame:

@@ -10,6 +10,7 @@ from .boj import fetch_boj
 from .bundesbank import fetch_bundesbank
 from .download import DataUnavailable, Downloader
 from .eurostat import fetch_eurostat
+from .flash import fetch_flash
 from .fred import fetch_fred
 from .fuel import fetch_fuel
 from .jstat import fetch_jstat
@@ -47,6 +48,8 @@ def fetch_raw(dl: Downloader, source: str, key: str) -> pd.Series:
         return fetch_fuel(dl, source, key)
     if source == "jstat":
         return fetch_jstat(dl, key)
+    if source == "flash":
+        return fetch_flash(dl, key)
     if source == "csv":
         return read_local_series(key)
     raise ValueError(f"unknown source {source!r}")

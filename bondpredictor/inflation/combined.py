@@ -32,19 +32,33 @@ from .regimes import WEIGHTED
 
 KEY = "ens:combined"
 MEDIAN = "ens:median"
-PARTS: dict[str, tuple[str, ...]] = {
+# An economy's parts: one tuple for every horizon, or {horizon: tuple} where they differ by horizon.
+PARTS: dict[str, tuple[str, ...] | dict[int, tuple[str, ...]]] = {
     "US": ("nowcast", "bottom_up", "nowcast+survey_anchor"),
     "JP": ("bottom_up",),  # its component models are fed by the Tokyo CPI, published four weeks before the national one
 }
 
 
-def headline_model(code: str, available=None) -> str:
-    """The model whose forecast is an economy's headline.
+def parts_for(code: str, h: int | None = None, parts: dict | None = None) -> tuple[str, ...]:
+    """The parts of an economy's combination at horizon ``h`` (empty where it has none).
+
+    ``h=None``: the parts used at any horizon.
+    """
+    ps = (PARTS if parts is None else parts).get(code, ())
+    if isinstance(ps, dict):
+        if h is None:
+            return tuple(dict.fromkeys(p for v in ps.values() for p in v))
+        return tuple(ps.get(h, ()))
+    return tuple(ps)
+
+
+def headline_model(code: str, available=None, h: int | None = None) -> str:
+    """The model whose forecast is an economy's headline (at horizon ``h``; None: at any horizon).
 
     The combination built on fresh information where it was adopted; elsewhere the weighted
     combination of the models (``regimes``); the plain median where neither is available.
     """
-    if code in PARTS and (available is None or KEY in available):
+    if parts_for(code, h) and (available is None or KEY in available):
         return KEY
     return WEIGHTED if available is None or WEIGHTED in available else MEDIAN
 
@@ -58,8 +72,11 @@ def combined_backtest(pilot: dict, parts: dict | None = None) -> dict:
     """``{(economy, horizon, "ens:combined"): frame}`` with ``forecast``, ``rw`` and ``actual`` per origin."""
     parts = PARTS if parts is None else parts
     out = {}
-    for c, ps in parts.items():
-        for h in sorted({hh for (cc, hh, s, _) in pilot if cc == c and s in ps}):
+    for c in parts:
+        for h in sorted({hh for (cc, hh, s, _) in pilot if cc == c and s in parts_for(c, None, parts)}):
+            ps = parts_for(c, h, parts)
+            if not ps:
+                continue
             F = medians(pilot, c, h)
             f = combine(F, ps)
             if f.empty:
@@ -80,13 +97,18 @@ def latest_combined(store: dict, dl, horizons, parts: dict | None = None, n_jobs
 
     parts = PARTS if parts is None else parts
     rows = []
-    for c, ps in parts.items():
+    for c in parts:
+        every = parts_for(c, None, parts)
+        hs = tuple(h for h in horizons if parts_for(c, h, parts))
+        if not hs:
+            continue
         frame = store["frames"][c][0]
         k = latest_origin(frame)
-        direct = [p for p in ps if p != "bottom_up"]
-        res = run_pilot(store, dl, [c], tuple(horizons), start=str(k), end=str(k), n_jobs=n_jobs,
-                        bottomup="bottom_up" in ps, sets=direct)
-        for h in horizons:
+        direct = [p for p in every if p != "bottom_up"]
+        res = run_pilot(store, dl, [c], hs, start=str(k), end=str(k), n_jobs=n_jobs,
+                        bottomup="bottom_up" in every, sets=direct)
+        for h in hs:
+            ps = parts_for(c, h, parts)
             F = medians(res, c, h)
             if F.empty or k not in F.index:
                 continue

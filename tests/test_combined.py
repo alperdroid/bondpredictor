@@ -140,3 +140,32 @@ def test_tokyo_cpi_file_is_found_in_the_listing_and_read_by_item_code():
     assert jstat.parse_cpi_csv(text, "0002").tolist() == [23.6, 104.9]  # blanks are skipped
     with pytest.raises(jstat.DataUnavailable):
         jstat.parse_cpi_csv(text, "9999")
+
+
+def test_flash_estimates_extend_the_national_index(tmp_path):
+    from bondpredictor.data import flash
+
+    idx = pd.period_range("2024-01", "2025-10", freq="M")
+    s = pd.Series(np.linspace(100, 104, len(idx)), index=idx)
+    f = tmp_path / "ea_flash.csv"
+    f.write_text("# comment\nmonth,country,yoy\n2025-11,de,2.5\n2025-11,FR,1.0\n2025-10,DE,9.9\n2026-01,DE,3.0\n")
+    t = flash.read_flash(f)
+    assert set(t["country"]) == {"DE", "FR"} and t["month"].dtype == "period[M]"
+    out = flash.extend_with_flash(s, t, "DE")
+    assert out.index.max() == pd.Period("2025-11", "M")  # January 2026 skipped: December is missing
+    assert out.loc["2025-11"] == pytest.approx(s.loc["2024-11"] * 1.025)
+    assert out.loc["2025-10"] == s.loc["2025-10"]  # a final figure is never overwritten
+    assert flash.read_flash(tmp_path / "missing.csv").empty
+
+
+def test_euro_area_nowcast_signal_weights_the_four_economies():
+    idx = pd.period_range("2020-01", periods=3, freq="M")
+    ex = pd.DataFrame({"hicp_de_yoy": [2.0, 3.0, 4.0], "hicp_fr_yoy": [1.0, 1.0, np.nan], "hicp_it_yoy": [0.0, 0.0, 0.0],
+                       "hicp_es_yoy": [4.0, 4.0, 4.0]}, index=idx)
+    sig = pilot.nowcast_signal(ex, "EA")
+    w = pilot.NOWCAST_WEIGHTS["EA"]
+    assert sig.iloc[0] == pytest.approx((0.27 * 2 + 0.20 * 1 + 0 + 0.12 * 4) / sum(w.values()))
+    assert np.isnan(sig.iloc[2])  # a country is missing: no signal that month
+    us = pd.DataFrame({"gasoline_yoy": [1.0, 2.0, np.nan]}, index=idx)
+    assert pilot.nowcast_signal(us, "US").tolist()[:2] == [1.0, 2.0]
+    assert pilot.nowcast_signal(pd.DataFrame(index=idx), "EA") is None
