@@ -58,6 +58,7 @@ class Spec:
     offset: str | None = None  # forecast the target minus this predictor (e.g. "mech"; "-name" subtracts minus it), then add it back
     anchor_horizons: tuple[int, ...] = ()  # at these horizons, unless ``offset`` is set, use the frame's anchor_h{h}
     base_horizons: tuple[int, ...] = ()  # at these horizons forecast the deviation from the mechanical base-effect path
+    cap: bool = False  # also net out announced energy price changes (the frame's cap_h{h}, UK)
 
 
 def design(frame: pd.DataFrame, groups: dict[str, str], h: int):
@@ -111,16 +112,21 @@ def target_offset(spec: Spec, X: pd.DataFrame, frame: pd.DataFrame, h: int) -> n
     ``spec.offset`` names a column (``-name``: minus it).  Otherwise, at ``spec.base_horizons`` the
     mechanical base-effect path ``mech`` (the change in the y/y rate if the next ``h`` months ran at
     the last six months' pace, given the months that leave the 12-month window), and at
-    ``spec.anchor_horizons`` the move of headline towards core.  Zero elsewhere.
+    ``spec.anchor_horizons`` the move of headline towards core.  Zero elsewhere.  With ``spec.cap``, plus
+    the contribution of announced energy price changes not yet in the CPI (``cap_h{h}``, see caps.py).
     """
     if spec.offset:
         sign, col = (-1.0, spec.offset[1:]) if spec.offset.startswith("-") else (1.0, spec.offset)
-        return sign * (X[col] if col in X.columns else frame[col]).to_numpy(dtype=float)  # may be a non-feature column
-    if h in spec.base_horizons and "mech" in X.columns:
-        return X["mech"].to_numpy(dtype=float)
-    if h in spec.anchor_horizons and f"anchor_h{h}" in frame:
-        return frame[f"anchor_h{h}"].to_numpy(dtype=float)
-    return np.zeros(len(X))
+        off = sign * (X[col] if col in X.columns else frame[col]).to_numpy(dtype=float)  # may be a non-feature column
+    elif h in spec.base_horizons and "mech" in X.columns:
+        off = X["mech"].to_numpy(dtype=float)
+    elif h in spec.anchor_horizons and f"anchor_h{h}" in frame:
+        off = frame[f"anchor_h{h}"].to_numpy(dtype=float)
+    else:
+        off = np.zeros(len(X))
+    if spec.cap and f"cap_h{h}" in frame:
+        off = off + np.nan_to_num(frame[f"cap_h{h}"].to_numpy(dtype=float))
+    return off
 
 
 def run_backtest(frame: pd.DataFrame, groups: dict[str, str], h: int, spec: Spec, start: str = "2000-01",
@@ -197,6 +203,10 @@ BASE_HORIZONS: dict[str, tuple[int, ...]] = {
 }
 
 
+# Models that net announced energy price changes (the UK price cap, caps.py) out of their target.
+CAP_MODELS: tuple[str, ...] = ()
+
+
 def model_zoo(tier: int = 1) -> list[Spec]:
     """Tier 1: benchmarks and econometric ML (run first, full robustness).  Tier 2 lives in ``deep.py``."""
     specs = [
@@ -219,7 +229,7 @@ def model_zoo(tier: int = 1) -> list[Spec]:
     ]
     # The ML models forecast two years ahead relative to headline moved towards core; benchmarks stay as they are.
     specs = [s if s.name in ("rw", "ucsv", "ar") else replace(s, anchor_horizons=ANCHOR_HORIZONS) for s in specs]
-    specs = [replace(s, base_horizons=BASE_HORIZONS.get(s.name, ())) for s in specs]
+    specs = [replace(s, base_horizons=BASE_HORIZONS.get(s.name, ()), cap=s.name in CAP_MODELS) for s in specs]
     return [s for s in specs if s.tier <= tier]
 
 

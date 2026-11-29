@@ -34,6 +34,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as cfg
+from .caps import cap_columns
 from .data import CountryData, InflationData, yoy
 from .ucsv import ucsv_filter
 
@@ -223,6 +224,10 @@ def build_frame(data: InflationData, code: str, horizons=HORIZONS) -> tuple[pd.D
         for h in ANCHOR_HORIZONS:
             if h in horizons:
                 frame[f"anchor_h{h}"] = anchor_column(frame, h)
+    if c.cap_file and cd.caps:  # announced energy price changes (UK), target offsets as well
+        caps = cap_columns(frame.index, c.cap_file, cd.caps, cd.cpi, horizons, cpi_lag)
+        for col in caps.columns:
+            frame[col] = caps[col].where(frame["pi"].notna())
     frame.attrs["country"] = code
     return frame, groups
 

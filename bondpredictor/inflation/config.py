@@ -99,6 +99,15 @@ class TaxEvent:
     announced: str
 
 
+@dataclass(frozen=True)
+class CapFuel:
+    """A regulated price whose changes are announced before they take effect (the UK energy price cap)."""
+
+    name: str  # its column in the announcements file
+    index: Series  # its CPI component index
+    weight: Series  # its annual CPI weight, parts per 1000
+
+
 @dataclass
 class InflationCountry:
     code: str
@@ -111,6 +120,8 @@ class InflationCountry:
     oil_local: tuple[Series, ...] = ()  # crude oil price in local currency
     oecd_code: str = ""
     abroad: tuple[Series, ...] = ()  # headline index the other economies' models see as this one's (default: cpi)
+    cap_file: str = ""  # announced changes in regulated prices (see caps.py), relative to the repository root
+    cap_fuels: tuple[CapFuel, ...] = ()
 
 
 # Crude oil, US$ per barrel: Brent (daily, 1987-) with WTI (monthly, 1946-) before.
@@ -202,6 +213,13 @@ UK = InflationCountry(
         TaxEvent("2008-12", -2.5, "2008-11"),
         TaxEvent("2010-01", 2.5, "2008-11"),
         TaxEvent("2011-01", 2.5, "2010-06"),
+    ),
+    # Ofgem's price cap (from January 2019) and the Energy Price Guarantee: household electricity and gas
+    # prices are announced about five weeks before they change.  ONS indices and annual CPI weights.
+    cap_file="data/manual/uk_energy_cap.csv",
+    cap_fuels=(
+        CapFuel("electricity", ons_cpi("d7dt"), ons_cpi("cjxa", lag=0)),
+        CapFuel("gas", ons_cpi("d7du"), ons_cpi("cjxb", lag=0)),
     ),
     predictors={
         "unemp": P((kei("GBR", "UNEMP", "PT_LF", "_T", lag=2), fred("LRHUTTTTGBM156S", lag=2)), ["lvl", "d12", "gap"], "slack", "level"),

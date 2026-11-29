@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from ..config import Series
-from ..data import DataUnavailable, Downloader
+from ..data import DataUnavailable, Downloader, fetch_raw
 from ..data.sdmx import fetch_oecd_panel
 from ..dataset import load_series
 from . import config as cfg
@@ -103,6 +103,7 @@ class CountryData:
     notes: list[str] = field(default_factory=list)
     filled: dict[str, list] = field(default_factory=dict)  # interpolated months per price index
     abroad: pd.Series | None = None  # headline index shown to the other economies' models (None: cpi)
+    caps: dict[str, tuple[pd.Series, pd.Series]] = field(default_factory=dict)  # fuel: (index, known-at; weight by year)
 
 
 def build_country(dl: Downloader, c: cfg.InflationCountry) -> CountryData:
@@ -135,7 +136,17 @@ def build_country(dl: Downloader, c: cfg.InflationCountry) -> CountryData:
         s = load_sources(dl, p.sources, p.splice, notes, f"{c.code} {name}")
         if s is not None:
             preds[name] = s
-    return CountryData(c.code, cpi, core, comps, oil, preds, notes, filled, abroad)
+    caps = {}
+    for fuel in c.cap_fuels:  # inputs of the known price-cap changes (caps.py), not features
+        s = prices((fuel.index,), fuel.name)
+        try:
+            w = fetch_raw(dl, fuel.weight.source, fuel.weight.key)
+        except (DataUnavailable, ValueError, KeyError) as err:
+            notes.append(f"{c.code} {fuel.name} weight: unavailable ({err})")
+            continue
+        if s is not None:
+            caps[fuel.name] = (s, pd.Series(w.to_numpy(), index=pd.DatetimeIndex(w.index).year, name=fuel.name))
+    return CountryData(c.code, cpi, core, comps, oil, preds, notes, filled, abroad, caps)
 
 
 def oecd_cpi_panel(dl: Downloader) -> pd.DataFrame:

@@ -6,7 +6,7 @@ output prices) or
 ``"/employmentandlabourmarket/peopleinwork/earningsandworkinghours/timeseries/kab9/lms"``
 (average weekly earnings).  The CSV download lists annual, quarterly and
 monthly observations one after the other; only the highest frequency
-present is returned.
+present is returned (annual values, such as CPI weights, are dated 1 January).
 """
 
 from __future__ import annotations
@@ -23,10 +23,11 @@ ONS_URL = "https://www.ons.gov.uk/generator?format=csv&uri={uri}"
 
 _MONTH = re.compile(r"^(\d{4}) ([A-Z]{3})$")
 _QUARTER = re.compile(r"^(\d{4}) Q([1-4])$")
+_YEAR = re.compile(r"^(\d{4})$")
 
 
 def parse_ons_csv(text: str, name: str | None = None) -> pd.Series:
-    monthly, quarterly = {}, {}
+    monthly, quarterly, annual = {}, {}, {}
     for row in csv.reader(io.StringIO(text.lstrip("﻿"))):
         if len(row) < 2:
             continue
@@ -39,9 +40,11 @@ def parse_ons_csv(text: str, name: str | None = None) -> pd.Series:
             monthly[pd.Timestamp(f"{m.group(1)}-{m.group(2).title()}-01")] = v
         elif q := _QUARTER.match(key):
             quarterly[pd.Period(f"{q.group(1)}Q{q.group(2)}", "Q").start_time] = v
-    data = monthly or quarterly
+        elif y := _YEAR.match(key):
+            annual[pd.Timestamp(f"{y.group(1)}-01-01")] = v
+    data = monthly or quarterly or annual
     if not data:
-        raise ValueError("ONS csv: no monthly or quarterly observations")
+        raise ValueError("ONS csv: no monthly, quarterly or annual observations")
     return pd.Series(data, name=name, dtype=float).sort_index()
 
 

@@ -1,0 +1,45 @@
+# Announced changes in UK household electricity and gas prices (%, from the previous quarter's price), used as
+# known future inflation in the UK forecasts (bondpredictor/inflation/caps.py).  One row per announcement:
+# effective = first month at the new price, announced = month it was announced (known from the end of it).
+# Where a later announcement changes an earlier one, the latest one made by the forecast origin applies.
+#
+# Ofgem price cap: single-rate electricity and gas, direct debit, GB average, at constant consumption
+# (sheet "1c Consumption adjusted levels" of Ofgem's cap model; python -m bondpredictor.data.ofgem WORKBOOK).
+# Announced about five weeks ahead, late in the month two months before it takes effect.  The first cap
+# (January 2019) is left out: it replaced suppliers' own tariffs, with no cap price to change from.
+#
+# Energy Price Guarantee (announced 8 September 2022): unit rates of 34.0p/kWh electricity and 10.3p/kWh gas
+# (including VAT) with Ofgem's standing charges, so households did not pay the cap from October 2022 to
+# June 2023.  The Autumn Statement (17 November 2022) raised it by 20% from April 2023; the Budget
+# (15 March 2023) kept it, with electricity at 33.2p/kWh.  From July 2023 the cap was below the guarantee.
+#
+# Add a row when Ofgem announces the next cap (late February, May, August and November).
+effective,announced,electricity,gas,note
+2019-04,2019-02,10.8,9.1,Ofgem cap
+2019-10,2019-08,-3.2,-8.7,Ofgem cap
+2020-04,2020-02,0.4,-3.2,Ofgem cap
+2020-10,2020-08,-2.9,-12.2,Ofgem cap
+2021-04,2021-02,8.9,9.0,Ofgem cap
+2021-10,2021-08,8.2,16.3,Ofgem cap
+2022-04,2022-02,43.1,65.9,Ofgem cap
+2022-10,2022-08,67.8,88.5,Ofgem cap
+2022-10,2022-09,16.6,35.5,Energy Price Guarantee in place of the cap
+2023-01,2022-09,0.0,0.0,Energy Price Guarantee unchanged
+2023-04,2022-09,0.0,0.0,Energy Price Guarantee unchanged
+2023-04,2022-11,20.0,20.0,Energy Price Guarantee raised by 20% (Autumn Statement)
+2023-04,2023-03,0.4,0.2,Energy Price Guarantee kept (Budget)
+2023-07,2023-05,-7.5,-24.5,Ofgem cap below the guarantee
+2023-10,2023-08,-7.1,-6.9,Ofgem cap
+2024-01,2023-11,3.6,6.5,Ofgem cap
+2024-04,2024-02,-9.1,-16.0,Ofgem cap
+2024-07,2024-05,-6.4,-7.8,Ofgem cap
+2024-10,2024-08,7.4,12.0,Ofgem cap
+2025-01,2024-11,1.1,1.3,Ofgem cap
+2025-04,2025-02,3.4,9.2,Ofgem cap
+2025-07,2025-05,-5.0,-9.3,Ofgem cap
+2025-10,2025-08,2.9,1.3,Ofgem cap
+2026-01,2025-11,4.4,-4.1,Ofgem cap
+2026-04,2026-02,-7.5,-5.9,Ofgem cap
+2026-07,2026-05,4.4,23.3,Ofgem cap
+2026-10,2026-08,4.8,7.9,Ofgem cap
+2027-01,2026-11,18.6,33.0,Ofgem cap
