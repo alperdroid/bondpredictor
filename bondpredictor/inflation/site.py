@@ -36,7 +36,7 @@ SHORT = {
     "bart": "BART", "hnn": "Hemisphere net", "mlp": "Neural net (MLP)", "panel:ridge": "Pooled ridge",
     "panel:lgbm": "Pooled boosting", "panel:mrf": "Pooled MRF", "panel:bart": "Pooled BART",
     "panel:hnn": "Pooled hemisphere net", "ens:ml": "Mean of ML", "ens:ml+ucsv": "Half ML, half UCSV",
-    "ens:median": "Median of models", "ens:combined": "Headline combination", "fm:chronos_bolt": "Chronos-Bolt", "fm:chronos2": "Chronos-2",
+    "ens:median": "Median of models", "ens:weighted": "Weighted combination", "ens:combined": "Headline combination", "fm:chronos_bolt": "Chronos-Bolt", "fm:chronos2": "Chronos-2",
     "fm:chronos2_cov": "Chronos-2 + macro", "fm:timesfm25": "TimesFM 2.5", "fm:timesfm3": "TimesFM 3.0",
     "fm:timesfm3_cov": "TimesFM 3.0 + macro", "deep:nhits": "N-HiTS", "deep:patchtst": "PatchTST", "deep:tide": "TiDE",
     "deep:lstm": "LSTM",
@@ -59,14 +59,17 @@ def family(m: str) -> str:
 
 # Models whose backtest paths the page can replay.
 PATH_MODELS = ("ucsv", "ridge", "adalasso", "csr", "krr", "rf", "lgbm", "mrf", "bart", "hnn", "mlp", "panel:ridge",
-               "ens:median", "ens:combined", "ens:ml+ucsv", "fm:timesfm3_cov", "fm:chronos2_cov", "deep:tide")
+               "ens:median", "ens:weighted", "ens:combined", "ens:ml+ucsv", "fm:timesfm3_cov", "fm:chronos2_cov", "deep:tide")
 # Models listed beside the median in the latest-forecast table.
-LATEST_MODELS = ("ucsv", "ridge", "csr", "krr", "lgbm", "mrf", "hnn", "mlp", "ens:ml+ucsv", "ens:median")
+LATEST_MODELS = ("ucsv", "ridge", "csr", "krr", "lgbm", "mrf", "hnn", "mlp", "ens:ml+ucsv", "ens:median", "ens:weighted")
 PART_WORDS = {"nowcast": "nowcast", "bottom_up": "bottom-up", "nowcast+survey_anchor": "survey-anchored"}
 
 
 def headline_info(code: str, model: str) -> dict:
     """How an economy's headline forecast is described on the page."""
+    if model == combined.WEIGHTED:
+        return {"model": model, "short": "Weighted model", "parts": [],
+                "what": "an accuracy-weighted combination of 13 econometric ML models and three benchmarks"}
     if model != combined.KEY:
         return {"model": model, "short": "Median model", "what": "the median of 13 econometric ML models", "parts": []}
     parts = list(combined.PARTS[code])
@@ -103,9 +106,41 @@ def _bands(r: pd.DataFrame, n: int = 120) -> dict:
     return {f"q{int(q * 100)}": float(np.quantile(e, q)) for q in (0.1, 0.25, 0.75, 0.9)}
 
 
+def regime_data(study: dict, store: dict) -> dict:
+    """The regime study for the page: each economy's state path, the state now, and the headline findings."""
+    from . import regime_study as RS
+    from . import regimes as R
+
+    regs = study["regimes"]
+    rec, lon = study[("compare", "recent", True)], study[("compare", "long", True)]
+    weighted = [f"Regime-weighted, worst quarter out ({R.METHOD_LABELS[m]})" for m in R.REGIME_METHODS]
+    switch = [n for n in rec.index if "est single model" in n or "Regime best model" in n]
+    gain = lambda rel: round(100.0 * (1.0 - float(rel)), 1)
+    out = {"methods": [{"key": m, "label": {"levels": "Thresholds", "hmm": "Hidden Markov", "jump": "Jump model"}[m],
+                        "states": list(RS.STATE_LABELS[m])} for m in ("jump", "hmm", "levels")],
+           "history": {}, "paths": {}, "now": {},
+           # gains over the median of the 13 models in percent, rounded here so the page and docs/inflation_regimes.md agree
+           "findings": {"recent": gain(rec.loc[R.HEADLINE, "rel"]), "long": gain(lon.loc[R.HEADLINE, "rel"]),
+                        "wins": int(rec.loc[R.HEADLINE, "wins"]), "cells": int(rec.loc[R.HEADLINE, "cells"]),
+                        "regimeRecent": gain(rec.loc[weighted, "rel"].min()), "regimeLong": gain(lon.loc[weighted, "rel"].min()),
+                        "switch": [round(-gain(rec.loc[switch, "rel"].min())), round(-gain(rec.loc[switch, "rel"].max()))],
+                        "longEconomies": list(study["long_codes"])}}
+    for c in ECONOMIES:
+        out["history"][c] = _series(_history(store, c).loc["1972-01":], 1)
+        out["paths"][c], out["now"][c] = {}, {}
+        for m, by in regs.items():
+            lab = by[c].labels()
+            lab.index = lab.index - 1  # known-at month -> reference month of the print, like the history
+            full = lab.reindex(pd.period_range(lab.index.min(), lab.index.max(), freq="M"))
+            out["paths"][c][m] = {"start": str(full.index.min()), "states": "".join("-" if pd.isna(v) else str(int(v)) for v in full)}
+            last = by[c].now.dropna().iloc[-1]
+            out["now"][c][m] = {"state": int(np.argmax(last.to_numpy())), "p": [_r(v, 3) for v in last]}
+    return out
+
+
 def site_data(store: dict, results: dict, latest: pd.DataFrame, scenarios: dict | None, scores: pd.DataFrame,
               frames_for_drivers: dict | None = None, asof: str | None = None, previous: dict | None = None,
-              surveys: pd.DataFrame | None = None) -> dict:
+              surveys: pd.DataFrame | None = None, weights: pd.DataFrame | None = None, regimes: dict | None = None) -> dict:
     out = {"asof": asof or str(pd.Timestamp.today().date()), "economies": [], "history": {}, "latest": {},
            "paths": {}, "subperiods": {}, "accuracy": [], "models": {}, "headline": {}}
     reused = False
@@ -136,6 +171,9 @@ def site_data(store: dict, results: dict, latest: pd.DataFrame, scenarios: dict 
                      "bands": {k: _r(med + v) for k, v in width.items()},
                      "models": {m: _r(lat.loc[m, "forecast"]) for m in LATEST_MODELS if m in lat.index},
                      "parts": {m[5:]: _r(lat.loc[m, "forecast"]) for m in lat.index if m.startswith("part:")}}
+            if weights is not None:  # the weighted combination's weights (0: left out)
+                w = weights[(weights["country"] == c) & (weights["horizon"] == h)]
+                entry["weights"] = {m: _r(v, 3) for m, v in zip(w["model"], w["weight"])}
             for m in ("fm:timesfm3_cov", "fm:chronos2_cov"):
                 r = res.get(m)
                 if r is not None and not r.empty:
@@ -170,8 +208,10 @@ def site_data(store: dict, results: dict, latest: pd.DataFrame, scenarios: dict 
     if surveys is not None and not surveys.empty:  # professional forecasters, on the models' own monthly target
         out["surveys"] = [{"c": r["economy"], "h": int(r["horizon"]), "n": int(r["n"]), "survey": _r(r["rel_survey"], 4),
                            "model": _r(r["rel_ens:median"], 4), "p": _r(r["dm_p_ens:median"], 4),
-                           "combined": _r(r.get("rel_ens:combined"), 4)}
+                           "combined": _r(r.get("rel_ens:combined"), 4), "weighted": _r(r.get("rel_ens:weighted"), 4)}
                           for r in surveys[surveys["basis"] == "monthly"].to_dict("records")]
+    if regimes is not None:
+        out["regimes"] = regime_data(regimes, store)
     if frames_for_drivers:
         out["drivers"] = drivers_data(frames_for_drivers)
     if scenarios:

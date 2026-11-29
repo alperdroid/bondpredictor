@@ -282,7 +282,7 @@ footer .wrap { padding-block: 22px 40px; display: flex; flex-wrap: wrap; gap: 8p
       Inflation Lab
     </a>
     <nav class="nav" aria-label="Sections">
-      <a href="#outlook">Outlook</a><a href="#scenarios">Scenarios</a><a href="#models">Models</a><a href="#track">Track record</a><a href="#drivers">Drivers</a><a href="#method">Method</a>
+      <a href="#outlook">Outlook</a><a href="#scenarios">Scenarios</a><a href="#models">Models</a><a href="#track">Track record</a><a href="#regimes">Regimes</a><a href="#drivers">Drivers</a><a href="#method">Method</a>
     </nav>
     <div class="seg" id="econ-switch" role="group" aria-label="Economy"></div>
   </div>
@@ -406,6 +406,32 @@ footer .wrap { padding-block: 22px 40px; display: flex; flex-wrap: wrap; gap: 8p
         <div class="chart" id="track-chart" role="img"></div>
         <div class="tbl-wrap"><table class="data" id="track-table"></table></div>
         <p class="small muted">Relative RMSE by the month being forecast. Below 1.00 beats the no-change forecast.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="regimes">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Regimes</p>
+          <h2>Which regime is this?</h2>
+          <p class="intro" id="regimes-intro"></p>
+        </div>
+        <div class="seg" id="regimes-method" role="group" aria-label="Regime method"></div>
+      </div>
+      <div class="models-grid">
+        <div class="panel stack">
+          <div class="legend" id="regimes-legend"></div>
+          <div class="chart" id="regimes-chart" role="img"></div>
+          <p class="small muted" id="regimes-note"></p>
+        </div>
+        <div class="stack" id="regimes-findings"></div>
+      </div>
+      <div class="panel stack" id="weights-panel" style="margin-top: 18px">
+        <h3 id="weights-title"></h3>
+        <div class="tbl-wrap"><table class="data" id="weights-table"></table></div>
+        <p class="small muted" id="weights-note"></p>
       </div>
     </div>
   </section>
@@ -572,13 +598,14 @@ const state = {
   models: { h: 12, scope: "avg" },
   track: { h: 12, a: "ens:median", b: "ucsv" },
   drivers: { h: 12 },
+  regimes: { method: "jump" },
 };
 state.track.a = HEAD(state.econ).model;
 function setEcon(c) {
   if (state.track.a === HEAD(state.econ).model) state.track.a = HEAD(c).model;
   state.econ = c; store.set("infl-econ", c);
   for (const b of $("#econ-switch").children) b.setAttribute("aria-pressed", String(b.dataset.code === c));
-  renderTickets(); renderOutlook(); renderLevers(); renderScenario(); renderTrack();
+  renderTickets(); renderOutlook(); renderLevers(); renderScenario(); renderTrack(); renderRegimes();
 }
 
 // ------------------------------------------------------------------ hero
@@ -698,7 +725,8 @@ function renderOutlook() {
   lead.replaceChildren(`${e.index} inflation was `, el("b", { text: pct(e.value) }), ` in ${fmtYM(e.month)}. The ${HEAD(c).short.toLowerCase()} sees `,
     el("b", { text: pct(L12.headline) }), ` in ${fmtYM(L12.target)}, with an 80% range of ${pct(L12.bands.q10)} to ${pct(L12.bands.q90)}. The ranges come from the model's own errors over the past ten years, so the 2021–22 surge stretches them upwards.`,
     ...(parts.length > 1 ? [` Its parts: ${listOf(parts.map(([k, v]) => `${PART[k] || k} ${pct(v)}`))}; the median of the 13 models is ${pct(L12.models["ens:median"])}.`]
-      : parts.length ? [` The median of the 13 models, the previous headline, is ${pct(L12.models["ens:median"])}.`] : []));
+      : parts.length ? [` The median of the 13 models, the previous headline, is ${pct(L12.models["ens:median"])}.`]
+      : HEAD(c).model === "ens:weighted" && L12.weights ? [` It leaves out the quarter of the models with the worst record (at this horizon ${listOf(Object.entries(L12.weights).filter(([, w]) => w === 0).map(([m]) => DATA.models[m]?.short || m))}) and weights the rest by accuracy; the plain median of the 13 models is ${pct(L12.models["ens:median"])}.`] : []));
   const legend = $("#outlook-legend"); legend.replaceChildren(
     el("span", {}, Object.assign(el("i", { class: "key-line" }), { style: "color:var(--ink)" }), "Actual"),
     el("span", {}, Object.assign(el("i", { class: "key-line" }), { style: "color:var(--accent)" }), HEAD(c).short),
@@ -1014,14 +1042,14 @@ function renderFindings() {
         return `In ${PLACE[e.code]} it ${bits.length > 1 ? "averages " : "is "}${listOf(bits)}.`;
       };
       const text = `In ${listOf(won.map(e => PLACE[e.code]))}, the headline is now built on information the other models lack. ${won.map(describe).join(" ")} Twelve months ahead it scores ${listOf(scored.map(e => `${rel(e.code, "ens:combined").toFixed(2)} of the no-change error in ${PLACE[e.code]} against ${rel(e.code, "ens:median").toFixed(2)} for the median of all models`))}.` +
-        (kept.length ? ` In ${listOf(kept.map(e => PLACE[e.code]))} it did not pass the test against the median in both halves of the backtest, so the median stays.` : "");
+        (kept.length ? ` In ${listOf(kept.map(e => PLACE[e.code]))} it did not pass the test in both halves of the backtest, so the headline there is the weighted combination of the main models.` : "");
       return [card("Fresh information beats more models", `${rel(c0, "ens:combined").toFixed(2)} vs ${rel(c0, "ens:median").toFixed(2)}`, text)];
     })(),
     ...(DATA.surveys && DATA.surveys.length ? [(() => {
       const us = DATA.surveys.find(r => r.c === "US" && r.h === 12), ea = DATA.surveys.find(r => r.c === "EA" && r.h === 24);
       const ahead = DATA.surveys.filter(r => r.survey < r.model).length;
       const bits = [us ? `US 12 months: ${us.survey.toFixed(2)} for the Survey of Professional Forecasters against ${us.model.toFixed(2)} for the median model${us.combined != null ? ` and ${us.combined.toFixed(2)} for the combined model` : ""}` : null,
-        ea ? `euro area 24 months: ${ea.survey.toFixed(2)} for the ECB survey against ${ea.model.toFixed(2)}${ea.combined != null ? ` and ${ea.combined.toFixed(2)} for the combined model` : ""}` : null].filter(Boolean).join("; ");
+        ea ? `euro area 24 months: ${ea.survey.toFixed(2)} for the ECB survey against ${ea.model.toFixed(2)}${ea.combined != null ? ` and ${ea.combined.toFixed(2)} for the combined model` : ea.weighted != null ? ` and ${ea.weighted.toFixed(2)} for the weighted model` : ""}` : null].filter(Boolean).join("; ");
       return card("The professionals are still ahead", `${ahead} of ${DATA.surveys.length} comparisons`, `Scored on the same dates and targets, surveys of professional forecasters beat the median model in ${ahead} of ${DATA.surveys.length} cases (${bits}). ${DATA.surveys.some(r => r.combined != null) ? "The combined model, which uses the survey as one input, closes part of the gap." : "Closing that gap is the current work."}`);
     })()] : []),
     ...(a3["deep:lstm"] != null && a3["deep:nhits"] != null ? [card("Generic deep nets lag", `${a3["deep:lstm"].toFixed(2)} for the LSTM`, `Deep nets trained jointly on 43 inflation series trail the econometric models. At 3 months the LSTM scores ${a3["deep:lstm"].toFixed(2)} of the no-change error and N-HiTS ${a3["deep:nhits"].toFixed(2)}.`)] : []));
@@ -1176,11 +1204,13 @@ function renderMethod() {
       el("p", { text: "Every series enters with its publication lag, so each backtest forecast uses only what was known that month. The figures are today's revised vintages." })),
     blockEl("Models", el("p", { text: "Tier 1, tested first: random walk, UCSV, ridge, lasso, elastic net, factor models, subset regression, kernel ridge, random forest, gradient boosting, macroeconomic random forest, BART, hemisphere and plain neural nets, pooled versions across economies, and ensembles." }),
       el("p", { text: "Tier 2: deep nets (N-HiTS, PatchTST, TiDE, LSTM) and zero-shot foundation models (Chronos and TimesFM). Models forecast the change in inflation, so zero means no change." }),
-      el("p", { text: "Combined forecast: an average of medians of six fast models, run up to three ways. One set also sees a nowcast of the month not yet published, from this month's pump and oil prices or, in Japan, from Tokyo's CPI, which comes out four weeks before the national index. One forecasts energy, food and the core components separately and adds them up. One, where a survey exists, forecasts the deviation from the professional forecasters' expected path. It becomes an economy's headline only where it passed a test set in advance: better than the same models without the new information in both halves of the backtest, and better than the median of all models." })),
+      el("p", { text: "Combined forecast: an average of medians of six fast models, run up to three ways. One set also sees a nowcast of the month not yet published, from this month's pump and oil prices or, in Japan, from Tokyo's CPI, which comes out four weeks before the national index. One forecasts energy, food and the core components separately and adds them up. One, where a survey exists, forecasts the deviation from the professional forecasters' expected path. It becomes an economy's headline only where it passed a test set in advance: better than the same models without the new information in both halves of the backtest, and better than the weighted combination of the main models." }),
+      el("p", { text: "Weighted combination, the headline elsewhere: the 13 models fitted per economy and three benchmarks (no change, the UCSV trend, an autoregression). At each horizon the quarter with the largest mean squared error over every forecast scored so far is left out, and the others are weighted by the inverse of that error. A forecast is scored when its target month is published, so the weights never use an outcome that was not yet known. Backtests of these models were extended back to 1972 for the US, the UK and Japan to give the weights a long record." }),
+      el("p", { text: "Regimes: fixed thresholds on inflation (1.5% and 4%), a three-state hidden Markov model and a three-state statistical jump model, the last two fitted on the four economies together and re-estimated once a year. Weighting the models by their record in the current regime was tested against weighting on the whole record and did not beat it, so the regimes are shown for information and do not move the forecast." })),
     blockEl("Scoring", el("ul", {}, el("li", { text: "Monthly origins from 2000 (euro area 2002), expanding windows, refits every 1 to 12 months." }),
       el("li", { text: "RMSE relative to no change; 75% model confidence set (Hansen, T-max, 2,000 bootstrap draws)." }),
       el("li", { text: "80% ranges: the 10th and 90th percentiles of the model's own errors over the past ten years." }),
-      el("li", { text: "The live median uses the 13 country models; the backtest median also includes 5 pooled models." }),
+      el("li", { text: "The median in the league table includes 5 pooled models that are not refitted for the live forecast; the weighted combination uses the same 16 forecasts in the backtest and live." }),
       el("li", { text: "A scenario moves the headline by the median response of the 13 country models." }),
       el("li", { text: "Twenty-four months ahead the ML models forecast relative to headline moved towards core inflation, and the US models also use sticky, median and trimmed-mean inflation." }))),
     blockEl("Scenarios", el("p", { text: "Each of the 13 country models is refitted on all data. A scenario shifts today's predictors the way the shock would show up this month (oil 30% dearer moves its 1-, 3- and 12-month changes by the same amount) and asks every model again." }),
@@ -1189,10 +1219,86 @@ function renderMethod() {
       el("li", { text: "Foundation models may have seen these series in pretraining; their scores before release are not clean." }),
       el("li", { text: "Ranges are wide because inflation is hard to forecast more than a few months out." }))),
     blockEl("Read more", el("p", {}, el("a", { href: "https://github.com/alperdroid/bondpredictor/blob/claude/ecstatic-bell-vmmnv3/docs/inflation_report.md", text: "Full backtest report" })),
+      el("p", {}, el("a", { href: "https://github.com/alperdroid/bondpredictor/blob/claude/ecstatic-bell-vmmnv3/docs/inflation_regimes.md", text: "Regime study and model weights" })),
       el("p", {}, el("a", { href: "https://github.com/alperdroid/bondpredictor/blob/claude/ecstatic-bell-vmmnv3/docs/inflation_drivers.md", text: "Drivers and coefficients" })),
       el("p", {}, el("a", { href: "https://github.com/alperdroid/bondpredictor/tree/claude/ecstatic-bell-vmmnv3/bondpredictor/inflation", text: "Model code" }))));
   const bt = DATA.backtestAsof && DATA.backtestAsof !== DATA.asof ? ` · backtest run ${DATA.backtestAsof}` : "";
   $("#foot-asof").textContent = `Data to ${fmtYM(DATA.economies.map(e => e.month).sort().at(-1))} · forecasts built ${DATA.asof}${bt}`;
+}
+
+// ------------------------------------------------------------------ regimes
+const REGIME_TINT = ["transparent", "color-mix(in srgb, var(--heat) 16%, transparent)", "color-mix(in srgb, var(--heat) 40%, transparent)"];
+const LEVEL_TINT = ["color-mix(in srgb, var(--cool) 20%, transparent)", "transparent", "color-mix(in srgb, var(--heat) 34%, transparent)"];
+function renderRegimes() {
+  const RG = DATA.regimes;
+  if (!RG) { $("#regimes").hidden = true; return; }
+  const c = state.econ, e = ECON[c], M = RG.methods.find(m => m.key === state.regimes.method) || RG.methods[0];
+  const tint = M.key === "levels" ? LEVEL_TINT : REGIME_TINT;
+  const now = RG.now[c], F = RG.findings;
+  const name = k => RG.methods.find(m => m.key === k).states[now[k].state].toLowerCase();
+  $("#regimes-intro").textContent = `Inflation regimes identified in real time from the level of inflation, its change over a year and its month-to-month volatility, with one model fitted on the four economies together. ${e.name} today: ${name("jump")} by the jump model, ${name("hmm")} by the hidden Markov model (probability ${Math.round(100 * now.hmm.p[now.hmm.state])}%), and in the ${name("levels")} band.`;
+  const legend = $("#regimes-legend"); legend.replaceChildren(
+    el("span", {}, Object.assign(el("i", { class: "key-line" }), { style: "color:var(--ink)" }), `${e.index} inflation`),
+    ...M.states.map((label, i) => el("span", {}, Object.assign(el("i", { class: "key-band" }), { style: `background:${tint[i]};outline:1px solid var(--rule)` }), label)));
+
+  const node = $("#regimes-chart");
+  const narrow = node.clientWidth < 560;
+  const f = frame(node, narrow ? 260 : 330, { t: 14, r: 14, b: 30, l: 42 });
+  const P = RG.paths[c][M.key], p0 = ym(P.start);
+  const st = [...P.states].map((ch, i) => ({ d: addM(p0, i), s: ch === "-" ? null : +ch }));
+  const hist = series(RG.history[c]).filter(p => p.d >= st[0].d);
+  const from = st[0].d, to = addM(hist.at(-1).d, 1);
+  node.setAttribute("aria-label", `${e.name} inflation since ${from.getFullYear()} with the regime of each month shaded (${M.label})`);
+  const x = d3.scaleTime().domain([from, to]).range([0, f.iw]);
+  const ys = niceY(Math.min(0, ...hist.map(p => p.v)), Math.max(...hist.map(p => p.v)));
+  const y = d3.scaleLinear().domain(ys.domain).range([f.ih, 0]);
+  const runs = [];
+  for (const p of st) {
+    const last = runs.at(-1);
+    if (last && last.s === p.s) last.b = addM(p.d, 1); else runs.push({ s: p.s, a: p.d, b: addM(p.d, 1) });
+  }
+  for (const r of runs) if (r.s != null && tint[r.s] !== "transparent")
+    f.g.append("rect").attr("x", x(r.a)).attr("width", Math.max(1, x(r.b) - x(r.a))).attr("y", 0).attr("height", f.ih).attr("fill", tint[r.s]);
+  yGrid(f, y, ys.ticks);
+  xYears(f, x, from, to);
+  f.g.append("path").attr("d", d3.line().x(p => x(p.d)).y(p => y(p.v))(hist)).attr("fill", "none").attr("stroke", "var(--ink)").attr("stroke-width", 1.6).attr("stroke-linejoin", "round");
+  const hair = f.g.append("line").attr("class", "hair").attr("y1", 0).attr("y2", f.ih).style("display", "none");
+  const dot = f.g.append("circle").attr("r", 4.5).attr("fill", "none").attr("stroke", "var(--ink)").attr("stroke-width", 2).style("display", "none");
+  const bis = d3.bisector(p => p.d).center;
+  f.g.append("rect").attr("width", f.iw).attr("height", f.ih).attr("fill", "transparent")
+    .on("pointermove", ev => {
+      const p = hist[bis(hist, x.invert(d3.pointer(ev)[0]))], q = st[bis(st, p.d)];
+      hair.style("display", null).attr("x1", x(p.d)).attr("x2", x(p.d));
+      dot.style("display", null).attr("cx", x(p.d)).attr("cy", y(p.v));
+      showTip(ev, fmtM(p.d), [{ color: "var(--ink)", value: pct(p.v), label: `${e.index} inflation` },
+        ...(q && q.s != null ? [{ value: M.states[q.s], label: M.label.toLowerCase() }] : [])]);
+    })
+    .on("pointerleave", () => { hair.style("display", "none"); dot.style("display", "none"); hideTip(); });
+  $("#regimes-note").textContent = "Each month is classified with the data published by then; the two estimated models are refitted once a year. The jump model's middle state is inflation falling back from a peak, its top state inflation surging. The hidden Markov model sorts months by level and volatility.";
+
+  const card = (title, big, text) => el("div", { class: "finding" }, el("h3", { text: title }), el("span", { class: "big", text: big }), el("p", { text }));
+  const gain = v => `${v.toFixed(1)}%`;
+  $("#regimes-findings").replaceChildren(
+    card("Leave out the worst, weight the rest", `${gain(F.recent)} smaller errors`, `Dropping the quarter of the models with the worst record and weighting the others by accuracy beats the plain median of the 13 models in ${F.wins} of ${F.cells} economy-horizon cells since 2000, and by ${gain(F.long)} since 1980 in ${listOf(F.longEconomies.map(k => PLACE[k]))}. The record that counts is the whole one: judged on the last five years the gain halves.`),
+    card("Shifting with the regime adds nothing", `${gain(F.regimeRecent)} vs ${gain(F.recent)}`, `Scoring each model on its record in months like the present one gains ${gain(F.regimeRecent)} since 2000 and ${gain(F.regimeLong)} since 1980, no better than ignoring the regime (${gain(F.recent)} and ${gain(F.long)}). High inflation persisted in the 1970s and reversed in 2022–23, so the same label has meant opposite things.`),
+    card("Switching models costs accuracy", `${F.switch[0]}% to ${F.switch[1]}% worse`, "Moving to the single model with the best record, overall or in the current regime, loses to the median every time. Weights should move slowly, and every model keeps a say."));
+
+  const W = Object.fromEntries(H.map(h => [h, DATA.latest[c][h].weights || {}]));
+  const models = Object.keys(W[12]);
+  const panel = $("#weights-panel");
+  panel.hidden = !models.length;
+  if (!models.length) return;
+  $("#weights-title").textContent = `${e.name}: weights in the combination of the main models`;
+  const tbl = $("#weights-table"); tbl.replaceChildren();
+  tbl.append(el("thead", {}, el("tr", {}, el("th", { text: "Model" }), ...H.map(h => el("th", { text: `${h} months` })))));
+  const tb = el("tbody");
+  models.sort((a, b) => d3.sum(H, h => W[h][b] || 0) - d3.sum(H, h => W[h][a] || 0));
+  for (const m of models) {
+    tb.append(el("tr", {}, el("td", { text: DATA.models[m]?.short || m }),
+      ...H.map(h => W[h][m] ? el("td", { text: `${Math.round(100 * W[h][m])}%` }) : el("td", { class: "muted", text: "left out" }))));
+  }
+  tbl.append(tb);
+  $("#weights-note").textContent = `Thirteen models and three benchmarks. At each horizon the four with the largest mean squared error over every forecast scored so far are left out; the others are weighted by the inverse of that error.${HEAD(c).model === "ens:weighted" ? " This combination is the headline." : ` In ${PLACE[c]} the headline is the ${HEAD(c).short.toLowerCase()}, which beat this combination in the backtest.`}`;
 }
 
 // ------------------------------------------------------------------ boot
@@ -1207,17 +1313,18 @@ function boot() {
   segmented($("#models-scope"), SCOPES, state.models.scope, v => { state.models.scope = v; renderModels(); });
   segmented($("#track-h"), H.map(v => ({ value: v, label: `${v} months` })), state.track.h, v => { state.track.h = v; renderTrack(); });
   segmented($("#drivers-h"), [{ value: 12, label: "12 months" }, { value: 3, label: "3 months" }], state.drivers.h, v => { state.drivers.h = v; renderDrivers(); });
+  if (DATA.regimes) segmented($("#regimes-method"), DATA.regimes.methods.map(m => ({ value: m.key, label: m.label })), state.regimes.method, v => { state.regimes.method = v; renderRegimes(); });
   $("#track-a").addEventListener("change", ev => { state.track.a = ev.target.value; renderTrack(); });
   $("#track-b").addEventListener("change", ev => { state.track.b = ev.target.value; renderTrack(); });
   $("#scen-reset").addEventListener("click", () => { state.scen.values = {}; state.scen.preset = null; renderPresets(); renderLevers(); renderScenario(); });
   renderHero(); renderTickets(); renderOverlayChips(); renderOutlook(); renderPresets(); renderLevers(); renderScenario();
-  renderModels(); renderTrack(); renderDrivers(); renderMethod();
+  renderModels(); renderTrack(); renderRegimes(); renderDrivers(); renderMethod();
   const finish = guilloche();
   let w = innerWidth, pending = 0;
   addEventListener("resize", () => {
     if (Math.abs(innerWidth - w) < 2) return;
     w = innerWidth; cancelAnimationFrame(pending);
-    pending = requestAnimationFrame(() => { renderOutlook(); renderScenario(); renderModels(); renderTrack(); finish(); });
+    pending = requestAnimationFrame(() => { renderOutlook(); renderScenario(); renderModels(); renderTrack(); renderRegimes(); finish(); });
   });
   const retheme = () => { renderDrivers(); finish(); };
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", retheme);

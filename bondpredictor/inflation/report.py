@@ -10,7 +10,7 @@ from .evaluation import (NONLINEAR_ML, SUBPERIODS, add_ensembles, common_sample,
 
 ORDER = ["rw", "ucsv", "ar", "ridge", "adalasso", "enet", "di", "3prf", "csr", "krr", "rf", "lgbm", "mrf", "bart",
          "hnn", "mlp", "panel:ridge", "panel:lgbm", "panel:mrf", "panel:bart", "panel:hnn",
-         "ens:ml", "ens:ml+ucsv", "ens:median", "ens:combined", "fm:chronos_bolt", "fm:chronos2", "fm:chronos2_cov", "fm:timesfm25",
+         "ens:ml", "ens:ml+ucsv", "ens:median", "ens:weighted", "ens:combined", "fm:chronos_bolt", "fm:chronos2", "fm:chronos2_cov", "fm:timesfm25",
          "fm:timesfm3", "fm:timesfm3_cov", "deep:nhits", "deep:patchtst", "deep:tide", "deep:lstm"]
 LABELS = {
     "rw": "Random walk (no change)", "ucsv": "UCSV (Stock-Watson)", "ar": "AR-type, own inflation only",
@@ -21,6 +21,7 @@ LABELS = {
     "panel:ridge": "Pooled ridge", "panel:lgbm": "Pooled boosting", "panel:mrf": "Pooled MRF",
     "panel:bart": "Pooled BART", "panel:hnn": "Pooled hemisphere net",
     "ens:ml": "Mean of non-linear ML", "ens:ml+ucsv": "½ non-linear ML + ½ UCSV", "ens:median": "Median of all models",
+    "ens:weighted": "Weighted combination, worst quarter left out",
     "ens:combined": "Headline combination (US: nowcast, bottom-up, survey; Japan: bottom-up)",
     "part:nowcast": "Part: models with the nowcast", "part:bottom_up": "Part: bottom-up",
     "part:nowcast+survey_anchor": "Part: nowcast models around the survey path",
@@ -188,9 +189,11 @@ def latest_section(latest: pd.DataFrame, results: dict, countries) -> list[str]:
     """Markdown lines of the latest-forecast tables (TimesFM 3 rows when its forecasts are in ``results``)."""
     L = [LATEST_HEADING, "",
          "Every model refitted on all realised data and applied at each economy's latest CPI print.  Where an "
-         "economy has a combined forecast, that is its headline; elsewhere the median of the models is.", ""]
+         "economy has a combined forecast, that is its headline; elsewhere the weighted combination of the models "
+         "is (the 13 models and three benchmarks, the quarter with the worst record left out, the others weighted "
+         "by accuracy).", ""]
     show = ["rw", "ucsv", "ridge", "csr", "krr", "lgbm", "mrf", "hnn", "mlp", "ens:ml", "ens:ml+ucsv", "ens:median",
-            "part:nowcast", "part:bottom_up", "part:nowcast+survey_anchor", "ens:combined"]
+            "ens:weighted", "part:nowcast", "part:bottom_up", "part:nowcast+survey_anchor", "ens:combined"]
     for c in countries:
         x = latest[latest["country"] == c]
         if x.empty:
@@ -227,6 +230,10 @@ def survey_section(surveys: pd.DataFrame) -> list[str]:
                          "Median + survey, averaged": t["rel_mix:ens:median"],
                          "p: median vs survey": t["dm_p_ens:median"]})
     kinds = {"p: median vs survey": "p"}
+    if "rel_ens:weighted" in t and t["rel_ens:weighted"].notna().any():
+        show.insert(2, "Weighted combination", t["rel_ens:weighted"])
+        show["p: weighted vs survey"] = t["dm_p_ens:weighted"]
+        kinds["p: weighted vs survey"] = "p"
     if "rel_ens:combined" in t and t["rel_ens:combined"].notna().any():
         show.insert(2, "Combined", t["rel_ens:combined"])
         show["p: combined vs survey"] = t["dm_p_ens:combined"]
@@ -253,7 +260,10 @@ def build_report(results: dict, robust: dict, store: dict, countries, horizons, 
           "from six fast models with information the others lack: in the US the average of models with a nowcast, a "
           "bottom-up model of components and models anchored on the professional forecasters' path; in Japan the "
           "bottom-up model, fed by the Tokyo CPI.  It is listed for the economies where it passed the adoption rule "
-          "(`docs/inflation_pilot.md`).  The UK index is the CPI (ONS) from 1988.  RMSE is relative to the random walk "
+          "(`docs/inflation_pilot.md`).  Elsewhere the headline is the weighted combination: of the 13 models "
+          "fitted per economy and the three benchmarks, the quarter with the worst record over all errors known "
+          "at the origin is left out and the others are weighted by the inverse of their mean squared error "
+          "(`regimes.py`, `docs/inflation_regimes.md`).  The UK index is the CPI (ONS) from 1988.  RMSE is relative to the random walk "
           "(no change in the y/y rate); below 1 beats it.  `*` marks the 75% model confidence set "
           "(Hansen-Lunde-Nason, T_max, 2,000 stationary-bootstrap draws); bold is the lowest in each column.  "
           "All models of one economy and horizon are scored on the same months.", ""]
@@ -296,7 +306,7 @@ def build_report(results: dict, robust: dict, store: dict, countries, horizons, 
         if not res:
             continue
         d = density_table(res, main_h, models=["rw", "ucsv", "ridge", "rf", "lgbm", "mrf", "bart", "hnn",
-                                                "panel:bart", "ens:ml", "ens:ml+ucsv", "ens:median",
+                                                "panel:bart", "ens:ml", "ens:ml+ucsv", "ens:median", "ens:weighted",
                                                 "fm:chronos2_cov", "fm:timesfm3_cov"])
         if not d.empty:
             rank = {m: i for i, m in enumerate(_order(res))}

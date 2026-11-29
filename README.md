@@ -316,7 +316,8 @@ python -m bondpredictor.inflation build                  # download + feature fr
 python -m bondpredictor.inflation backtest --jobs 4      # tier 1: benchmarks + econometric ML, all horizons, pooled models
 python -m bondpredictor.inflation robustness --jobs 4    # seeds, fixed hyperparameters, rolling window, post-1985 sample
 python -m bondpredictor.inflation pilot --jobs 4         # nowcast, bottom-up and survey-path models (six fast models)
-python -m bondpredictor.inflation forecast --jobs 4      # latest forecasts, incl. the combined forecast where it is the headline
+python -m bondpredictor.inflation forecast --jobs 4      # latest forecasts, incl. the weighted and the combined forecast
+python -m bondpredictor.inflation regimes                # regime study and model weights -> docs/inflation_regimes.md
 python -m bondpredictor.inflation foundation             # tier 2: Chronos / TimesFM zero-shot (downloads weights)
 python -m bondpredictor.inflation deep                   # tier 2: global deep time-series nets (slow; optional)
 python -m bondpredictor.inflation report                 # docs/inflation_report.md (+ .csv)
@@ -337,11 +338,14 @@ To refresh the forecasts after new CPI prints without rerunning the backtest:
 `build`, `forecast`, `scenarios`, `foundation --models timesfm3_cov chronos2_cov
 --start <a recent month>`, then `site` (it reuses the backtest embedded in the
 last built page when `output/inflation/results.pkl` is missing) and
-`report --latest-only`.
+`report --latest-only`.  The weighted combination needs the stored backtests
+(`results unpack`); `forecast --reweight` recomputes it and its weights from
+the forecasts on disk without refitting any model.
 
 `docs/site/index.html` is a self-contained page (it loads d3 and Google
 Fonts from their CDNs): a fan-chart outlook per economy, a scenario lab, the
-model league table, a backtest replay and the driver coefficients.  The
+model league table, a backtest replay, the inflation regime of every month
+since 1972 with the models' current weights, and the driver coefficients.  The
 scenario lab shifts today's drivers (oil, supply-chain pressure, producer
 prices, the currency, wages, unemployment, expectations, inflation abroad)
 and asks the 13 refitted country models again; levers add up within each
@@ -481,10 +485,39 @@ Further results:
     three or more of the four horizons, and better than the median of all
     models on average.  The first candidate to pass is adopted, in the order
     three-way average, nowcast and bottom-up, bottom-up, nowcast.
-* **The UK and the euro area keep the median.**  Bottom-up and nowcast models
-  (with pump prices) improve on the six fast models there, but they do not
-  beat the median of all 18 models on average over the horizons, alone or
-  averaged with it.  Every number is in `docs/inflation_pilot.md`.
+* **In the UK and the euro area the new models do not pass.**  Bottom-up and
+  nowcast models (with pump prices) improve on the six fast models there, but
+  they do not beat the combination of the main models on average over the
+  horizons, alone or averaged with it.  Every number is in
+  `docs/inflation_pilot.md`.
+* **The worst models are left out and the rest weighted by accuracy**
+  (29 November; `docs/inflation_regimes.md`, `bondpredictor/inflation/regimes.py`).
+  The combination of the main models used to be their median.  Now the 13
+  models and the three benchmarks are scored on every forecast whose outcome
+  is known at the forecast date; the quarter with the largest mean squared
+  error is dropped and the others are weighted by the inverse of that error.
+  Against the median of the 13 models, RMSE is 2.2% lower over 2000-2026 (in
+  15 of 16 economy-horizon cells) and 2.8% lower over 1980-2026 for the US,
+  the UK and Japan, whose backtests were extended back to 1972 for this
+  (`results/inflation/history/`).  It is the headline in the UK and the euro
+  area and the yardstick for the US and Japanese headlines, which still pass
+  (Japan by 0.7%).  Judged on the last five years instead of the whole record,
+  the gain halves; a median without the worst quarter of the last five years,
+  the plan before the tests, gains nothing.
+* **Regimes are identified in real time, and the weights do not shift with
+  them.**  Level thresholds, a hidden Markov model and a statistical jump
+  model, the last two fitted on the four economies together, pick out the
+  1970s, the disinflations and 2021-23; all four economies are in the calm
+  state now.  Model accuracy does differ by regime, most between the models
+  and the benchmarks at long horizons.  But weighting each model by its record
+  in months like the present one is no better than weighting on the whole
+  record (1.9% against 2.2% since 2000, 3.3% against 2.8% since 1980), and
+  switching to the best model of the current regime is 3% to 7% worse than the
+  median.  High inflation persisted in the 1970s and reversed in 2022-23, so
+  the same label has meant opposite things; and a forecast's error is known
+  only 3 to 24 months later.  The regime does tell the size of the error:
+  since 1980, errors made in the high state were two to three times those
+  made in the calm state.
 * **The UK target is the CPI.**  Until 27 November the UK series was the
   OECD's all-items index for the UK, which is CPIH (the CPI plus owner
   occupiers' housing costs and council tax; up to 1.3 pp away from the CPI in
@@ -585,16 +618,18 @@ What it says:
   (the surge broke past error patterns); the foundation models' own
   quantiles are the best calibrated, BART's posterior covers only ~30%.
 
-Latest forecasts, 27 November 2026, data to October (headline / TimesFM 3 +
+Latest forecasts, 29 November 2026, data to October (headline / TimesFM 3 +
 covariates; the headline is the combined forecast for the US and Japan and
-the median of the 13 tier-1 country models for the UK and the euro area):
+the weighted combination of the 13 tier-1 country models and three benchmarks
+for the UK and the euro area, whose medians were 3.8 / 4.0 / 3.0 and
+4.1 / 3.2 / 2.5):
 
 | | Latest y/y | 3 months | 12 months | 24 months |
 |---|---|---|---|---|
 | US (Oct 2026) | 3.9% | 3.5 / 3.7 (Jan 2027) | 2.1 / 3.1 (Oct 2027) | 2.5 / 2.9 (Oct 2028) |
-| UK (Oct 2026) | 3.6% | 3.8 / 3.8 (Jan 2027) | 4.0 / 3.7 (Oct 2027) | 3.0 / 3.3 (Oct 2028) |
+| UK (Oct 2026) | 3.6% | 3.9 / 3.8 (Jan 2027) | 3.8 / 3.7 (Oct 2027) | 3.2 / 3.3 (Oct 2028) |
 | Japan (Oct 2026) | 2.4% | 3.1 / 2.6 (Jan 2027) | 3.2 / 2.5 (Oct 2027) | 2.2 / 2.0 (Oct 2028) |
-| Euro area (Oct 2026) | 4.0% | 4.1 / 3.9 (Jan 2027) | 3.2 / 3.4 (Oct 2027) | 2.5 / 2.8 (Oct 2028) |
+| Euro area (Oct 2026) | 4.0% | 4.2 / 3.9 (Jan 2027) | 3.2 / 3.4 (Oct 2027) | 2.7 / 2.8 (Oct 2028) |
 
 The typical 12-month error is 1.2–1.8 pp, and TimesFM's 80% bands at 12
 months are about ±1.5 pp, so treat these as central scenarios.
@@ -645,6 +680,8 @@ bondpredictor/
     surveys.py     professional forecasters as a yardstick
     pilot.py       nowcast, survey path and bottom-up models; the rule for adopting them
     combined.py    the headline combination (US, Japan) and its live version
+    regimes.py     real-time regimes; the weighted combination of the models (headline in the UK and euro area)
+    regime_study.py  the tests behind it and docs/inflation_regimes.md
     recursive.py   recursive least squares
 tests/           offline tests (parsers on real file formats, maths, look-ahead checks)
 ```

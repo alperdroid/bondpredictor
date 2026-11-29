@@ -86,6 +86,10 @@ def test_headline_is_the_combination_only_where_adopted_and_available(monkeypatc
     assert combined.headline_model("US", ["ens:median", combined.KEY]) == combined.KEY
     assert combined.headline_model("US", ["ens:median"]) == combined.MEDIAN
     assert combined.headline_model("JP", ["ens:median", combined.KEY]) == combined.MEDIAN
+    # elsewhere the weighted combination of the main models, when it has been computed
+    assert combined.headline_model("JP", ["ens:median", combined.KEY, combined.WEIGHTED]) == combined.WEIGHTED
+    assert combined.headline_model("US", ["ens:median", combined.WEIGHTED]) == combined.WEIGHTED
+    assert combined.headline_model("UK") == combined.WEIGHTED
 
 
 def test_pilot_runs_round_trip_through_the_results_store(tmp_path):

@@ -17,7 +17,8 @@ models without the new information over the full backtest and in both halves
 at three or more of the four horizons, and better than the median of all
 models on average (``docs/inflation_pilot.md``).  The US passed with all three
 parts and Japan, narrowly, with the bottom-up model alone; in the UK and the
-euro area the median of the models stays the headline.  At an origin where a
+euro area the headline is the weighted combination of the models
+(``regimes.weighted_combination``, ``docs/inflation_regimes.md``).  At an origin where a
 part has no forecast yet (too little history), the parts that exist are
 averaged.
 """
@@ -27,6 +28,7 @@ from __future__ import annotations
 import pandas as pd
 
 from .pilot import medians, run_pilot
+from .regimes import WEIGHTED
 
 KEY = "ens:combined"
 MEDIAN = "ens:median"
@@ -37,8 +39,14 @@ PARTS: dict[str, tuple[str, ...]] = {
 
 
 def headline_model(code: str, available=None) -> str:
-    """The model whose forecast is an economy's headline: the combination where adopted and available."""
-    return KEY if code in PARTS and (available is None or KEY in available) else MEDIAN
+    """The model whose forecast is an economy's headline.
+
+    The combination built on fresh information where it was adopted; elsewhere the weighted
+    combination of the models (``regimes``); the plain median where neither is available.
+    """
+    if code in PARTS and (available is None or KEY in available):
+        return KEY
+    return WEIGHTED if available is None or WEIGHTED in available else MEDIAN
 
 
 def combine(F: pd.DataFrame, parts) -> pd.Series:

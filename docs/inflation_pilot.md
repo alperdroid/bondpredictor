@@ -8,111 +8,111 @@ The nowcast uses pump prices in the US, the UK and the euro area, and in Japan t
 
 ## What becomes the headline
 
-Rule, fixed before the UK, Japan and euro-area runs: the first combination below that beats the six models on the current features over the full sample and in both halves at three or more of the four horizons, and beats the median of all models (the previous headline) on average over the horizons.  Candidates in order: the three-way average where a survey exists, nowcast and bottom-up averaged, bottom-up alone, nowcast alone.  Where nothing passes, the best candidate was also averaged half-and-half with the median of all models, a check added after the first results.
+Rule, fixed before the UK, Japan and euro-area runs: the first combination below that beats the six models on the current features over the full sample and in both halves at three or more of the four horizons, and beats the main models' combination (the headline it would replace) on average over the horizons.  That combination is the weighted one of `docs/inflation_regimes.md`: the 13 models and three benchmarks, the worst quarter left out, the others weighted by accuracy; until November 2026 it was the median of all models, and the switch changed no decision.  Candidates in order: the three-way average where a survey exists, nowcast and bottom-up averaged, bottom-up alone, nowcast alone.  Where nothing passes, the best candidate was also averaged half-and-half with the main models' combination, a check added after the first results.
 
 ### United States
 
 **Combined (three-way average)** becomes the headline.
 
-* Combined (three-way average): beats the current features at 4 of 4 horizons; RMSE 7.8% below the median of all models on average: **adopted**.
-* Nowcast and bottom-up, averaged: beats the current features at 3 of 4 horizons; RMSE 3.3% below the median of all models on average.
-* Bottom-up: beats the current features at 2 of 4 horizons; RMSE 4.1% below the median of all models on average.
-* + nowcast: beats the current features at 1 of 4 horizons; RMSE 0.8% above the median of all models on average.
+* Combined (three-way average): beats the current features at 4 of 4 horizons; RMSE 6.7% below the main models' combination on average: **adopted**.
+* Nowcast and bottom-up, averaged: beats the current features at 3 of 4 horizons; RMSE 2.2% below the main models' combination on average.
+* Bottom-up: beats the current features at 2 of 4 horizons; RMSE 3.0% below the main models' combination on average.
+* + nowcast: beats the current features at 1 of 4 horizons; RMSE 2.0% above the main models' combination on average.
 
-| candidate, horizon | from | n | candidate | current | median of all models | candidate, to 2012 | current, to 2012 | candidate, 2013 on | current, 2013 on | beats current |
+| candidate, horizon | from | n | candidate | current | main models' combination | candidate, to 2012 | current, to 2012 | candidate, 2013 on | current, 2013 on | beats current |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Combined (three-way average), 3 months | 2000-01 | 318 | 0.596 | 0.656 | 0.672 | 0.612 | 0.687 | 0.570 | 0.601 | yes |
-| Combined (three-way average), 6 months | 2000-01 | 315 | 0.748 | 0.827 | 0.808 | 0.738 | 0.866 | 0.762 | 0.767 | yes |
-| Combined (three-way average), 12 months | 2000-01 | 309 | 0.821 | 0.908 | 0.878 | 0.758 | 0.895 | 0.878 | 0.921 | yes |
-| Combined (three-way average), 24 months | 2000-01 | 297 | 0.789 | 0.864 | 0.841 | 0.791 | 0.851 | 0.788 | 0.870 | yes |
-| Nowcast and bottom-up, averaged, 3 months | 2000-01 | 318 | 0.618 | 0.656 | 0.672 | 0.640 | 0.687 | 0.581 | 0.601 | yes |
-| Nowcast and bottom-up, averaged, 6 months | 2000-01 | 315 | 0.770 | 0.827 | 0.808 | 0.788 | 0.866 | 0.743 | 0.767 | yes |
-| Nowcast and bottom-up, averaged, 12 months | 2000-01 | 309 | 0.872 | 0.908 | 0.878 | 0.833 | 0.895 | 0.908 | 0.921 | yes |
-| Nowcast and bottom-up, averaged, 24 months | 2000-01 | 297 | 0.843 | 0.864 | 0.841 | 0.852 | 0.851 | 0.839 | 0.870 |  |
-| Bottom-up, 3 months | 2000-01 | 318 | 0.623 | 0.656 | 0.672 | 0.632 | 0.687 | 0.609 | 0.601 |  |
-| Bottom-up, 6 months | 2000-01 | 315 | 0.751 | 0.827 | 0.808 | 0.740 | 0.866 | 0.766 | 0.767 | yes |
-| Bottom-up, 12 months | 2000-01 | 309 | 0.864 | 0.908 | 0.878 | 0.810 | 0.895 | 0.913 | 0.921 | yes |
-| Bottom-up, 24 months | 2000-01 | 297 | 0.838 | 0.864 | 0.841 | 0.867 | 0.851 | 0.825 | 0.870 |  |
-| + nowcast, 3 months | 2000-01 | 318 | 0.641 | 0.656 | 0.672 | 0.667 | 0.687 | 0.596 | 0.601 | yes |
-| + nowcast, 6 months | 2000-01 | 315 | 0.825 | 0.827 | 0.808 | 0.869 | 0.866 | 0.758 | 0.767 |  |
-| + nowcast, 12 months | 2000-01 | 309 | 0.906 | 0.908 | 0.878 | 0.882 | 0.895 | 0.929 | 0.921 |  |
-| + nowcast, 24 months | 2000-01 | 297 | 0.862 | 0.864 | 0.841 | 0.852 | 0.851 | 0.866 | 0.870 |  |
+| Combined (three-way average), 3 months | 2000-01 | 318 | 0.596 | 0.656 | 0.661 | 0.612 | 0.687 | 0.570 | 0.601 | yes |
+| Combined (three-way average), 6 months | 2000-01 | 315 | 0.748 | 0.827 | 0.795 | 0.738 | 0.866 | 0.762 | 0.767 | yes |
+| Combined (three-way average), 12 months | 2000-01 | 309 | 0.821 | 0.908 | 0.876 | 0.758 | 0.895 | 0.878 | 0.921 | yes |
+| Combined (three-way average), 24 months | 2000-01 | 297 | 0.789 | 0.864 | 0.831 | 0.791 | 0.851 | 0.788 | 0.870 | yes |
+| Nowcast and bottom-up, averaged, 3 months | 2000-01 | 318 | 0.618 | 0.656 | 0.661 | 0.640 | 0.687 | 0.581 | 0.601 | yes |
+| Nowcast and bottom-up, averaged, 6 months | 2000-01 | 315 | 0.770 | 0.827 | 0.795 | 0.788 | 0.866 | 0.743 | 0.767 | yes |
+| Nowcast and bottom-up, averaged, 12 months | 2000-01 | 309 | 0.872 | 0.908 | 0.876 | 0.833 | 0.895 | 0.908 | 0.921 | yes |
+| Nowcast and bottom-up, averaged, 24 months | 2000-01 | 297 | 0.843 | 0.864 | 0.831 | 0.852 | 0.851 | 0.839 | 0.870 |  |
+| Bottom-up, 3 months | 2000-01 | 318 | 0.623 | 0.656 | 0.661 | 0.632 | 0.687 | 0.609 | 0.601 |  |
+| Bottom-up, 6 months | 2000-01 | 315 | 0.751 | 0.827 | 0.795 | 0.740 | 0.866 | 0.766 | 0.767 | yes |
+| Bottom-up, 12 months | 2000-01 | 309 | 0.864 | 0.908 | 0.876 | 0.810 | 0.895 | 0.913 | 0.921 | yes |
+| Bottom-up, 24 months | 2000-01 | 297 | 0.838 | 0.864 | 0.831 | 0.867 | 0.851 | 0.825 | 0.870 |  |
+| + nowcast, 3 months | 2000-01 | 318 | 0.641 | 0.656 | 0.661 | 0.667 | 0.687 | 0.596 | 0.601 | yes |
+| + nowcast, 6 months | 2000-01 | 315 | 0.825 | 0.827 | 0.795 | 0.869 | 0.866 | 0.758 | 0.767 |  |
+| + nowcast, 12 months | 2000-01 | 309 | 0.906 | 0.908 | 0.876 | 0.882 | 0.895 | 0.929 | 0.921 |  |
+| + nowcast, 24 months | 2000-01 | 297 | 0.862 | 0.864 | 0.831 | 0.852 | 0.851 | 0.866 | 0.870 |  |
 
 ### United Kingdom
 
-No candidate passes both tests: the median of the models stays the headline.
+No candidate passes both tests: the main models' weighted combination is the headline.
 
-* Nowcast and bottom-up, averaged: beats the current features at 2 of 4 horizons; RMSE 1.0% above the median of all models on average.
-* Bottom-up: beats the current features at 1 of 4 horizons; RMSE 2.2% above the median of all models on average.
-* + nowcast: beats the current features at 1 of 4 horizons; RMSE 4.7% above the median of all models on average.
-* Half "Nowcast and bottom-up, averaged" and half the median of all models: beats that median over the full sample and both halves at 1 of 4 horizons, so not adopted either.
+* Nowcast and bottom-up, averaged: beats the current features at 2 of 4 horizons; RMSE 2.9% above the main models' combination on average.
+* Bottom-up: beats the current features at 1 of 4 horizons; RMSE 4.1% above the main models' combination on average.
+* + nowcast: beats the current features at 1 of 4 horizons; RMSE 6.7% above the main models' combination on average.
+* Half "Nowcast and bottom-up, averaged" and half the main models' combination: beats that combination over the full sample and both halves at 0 of 4 horizons, so not adopted either.
 
-| candidate, horizon | from | n | candidate | current | median of all models | candidate, to 2012 | current, to 2012 | candidate, 2013 on | current, 2013 on | beats current |
+| candidate, horizon | from | n | candidate | current | main models' combination | candidate, to 2012 | current, to 2012 | candidate, 2013 on | current, 2013 on | beats current |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Nowcast and bottom-up, averaged, 3 months | 2000-01 | 320 | 0.739 | 0.762 | 0.732 | 0.797 | 0.869 | 0.712 | 0.708 |  |
-| Nowcast and bottom-up, averaged, 6 months | 2000-01 | 317 | 0.775 | 0.808 | 0.791 | 0.831 | 0.933 | 0.757 | 0.764 | yes |
-| Nowcast and bottom-up, averaged, 12 months | 2000-01 | 311 | 0.885 | 0.928 | 0.890 | 0.947 | 1.096 | 0.875 | 0.898 | yes |
-| Nowcast and bottom-up, averaged, 24 months | 2001-01 | 287 | 0.837 | 0.861 | 0.794 | 1.328 | 1.724 | 0.797 | 0.775 |  |
-| Bottom-up, 3 months | 2000-01 | 320 | 0.753 | 0.762 | 0.732 | 0.786 | 0.869 | 0.737 | 0.708 |  |
-| Bottom-up, 6 months | 2000-01 | 317 | 0.780 | 0.808 | 0.791 | 0.809 | 0.933 | 0.771 | 0.764 |  |
-| Bottom-up, 12 months | 2000-01 | 311 | 0.888 | 0.928 | 0.890 | 1.009 | 1.096 | 0.867 | 0.898 | yes |
-| Bottom-up, 24 months | 2001-01 | 287 | 0.854 | 0.861 | 0.794 | 1.251 | 1.724 | 0.823 | 0.775 |  |
-| + nowcast, 3 months | 2000-01 | 320 | 0.762 | 0.762 | 0.732 | 0.869 | 0.869 | 0.707 | 0.708 |  |
-| + nowcast, 6 months | 2000-01 | 317 | 0.804 | 0.808 | 0.791 | 0.933 | 0.933 | 0.759 | 0.764 | yes |
-| + nowcast, 12 months | 2000-01 | 311 | 0.927 | 0.928 | 0.890 | 1.080 | 1.096 | 0.900 | 0.898 |  |
-| + nowcast, 24 months | 2000-01 | 299 | 0.866 | 0.862 | 0.795 | 1.728 | 1.722 | 0.779 | 0.775 |  |
+| Nowcast and bottom-up, averaged, 3 months | 2000-01 | 320 | 0.739 | 0.762 | 0.731 | 0.797 | 0.869 | 0.712 | 0.708 |  |
+| Nowcast and bottom-up, averaged, 6 months | 2000-01 | 317 | 0.775 | 0.808 | 0.750 | 0.831 | 0.933 | 0.757 | 0.764 | yes |
+| Nowcast and bottom-up, averaged, 12 months | 2000-01 | 311 | 0.885 | 0.928 | 0.867 | 0.947 | 1.096 | 0.875 | 0.898 | yes |
+| Nowcast and bottom-up, averaged, 24 months | 2001-01 | 287 | 0.837 | 0.861 | 0.799 | 1.328 | 1.724 | 0.797 | 0.775 |  |
+| Bottom-up, 3 months | 2000-01 | 320 | 0.753 | 0.762 | 0.731 | 0.786 | 0.869 | 0.737 | 0.708 |  |
+| Bottom-up, 6 months | 2000-01 | 317 | 0.780 | 0.808 | 0.750 | 0.809 | 0.933 | 0.771 | 0.764 |  |
+| Bottom-up, 12 months | 2000-01 | 311 | 0.888 | 0.928 | 0.867 | 1.009 | 1.096 | 0.867 | 0.898 | yes |
+| Bottom-up, 24 months | 2001-01 | 287 | 0.854 | 0.861 | 0.799 | 1.251 | 1.724 | 0.823 | 0.775 |  |
+| + nowcast, 3 months | 2000-01 | 320 | 0.762 | 0.762 | 0.731 | 0.869 | 0.869 | 0.707 | 0.708 |  |
+| + nowcast, 6 months | 2000-01 | 317 | 0.804 | 0.808 | 0.750 | 0.933 | 0.933 | 0.759 | 0.764 | yes |
+| + nowcast, 12 months | 2000-01 | 311 | 0.927 | 0.928 | 0.867 | 1.080 | 1.096 | 0.900 | 0.898 |  |
+| + nowcast, 24 months | 2000-01 | 299 | 0.866 | 0.862 | 0.800 | 1.728 | 1.722 | 0.779 | 0.775 |  |
 
 ### Japan
 
 **Bottom-up** becomes the headline.
 
-* Nowcast and bottom-up, averaged: beats the current features at 4 of 4 horizons; RMSE 0.0% above the median of all models on average.
-* Bottom-up: beats the current features at 4 of 4 horizons; RMSE 1.4% below the median of all models on average: **adopted**.
-* + nowcast: beats the current features at 3 of 4 horizons; RMSE 5.1% above the median of all models on average.
+* Nowcast and bottom-up, averaged: beats the current features at 4 of 4 horizons; RMSE 0.7% above the main models' combination on average.
+* Bottom-up: beats the current features at 4 of 4 horizons; RMSE 0.7% below the main models' combination on average: **adopted**.
+* + nowcast: beats the current features at 3 of 4 horizons; RMSE 5.9% above the main models' combination on average.
 
-| candidate, horizon | from | n | candidate | current | median of all models | candidate, to 2012 | current, to 2012 | candidate, 2013 on | current, 2013 on | beats current |
+| candidate, horizon | from | n | candidate | current | main models' combination | candidate, to 2012 | current, to 2012 | candidate, 2013 on | current, 2013 on | beats current |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Nowcast and bottom-up, averaged, 3 months | 2000-01 | 320 | 0.683 | 0.748 | 0.703 | 0.755 | 0.814 | 0.631 | 0.702 | yes |
-| Nowcast and bottom-up, averaged, 6 months | 2000-01 | 317 | 0.750 | 0.795 | 0.727 | 0.816 | 0.863 | 0.705 | 0.748 | yes |
-| Nowcast and bottom-up, averaged, 12 months | 2000-01 | 311 | 0.808 | 0.871 | 0.825 | 0.814 | 0.872 | 0.804 | 0.871 | yes |
-| Nowcast and bottom-up, averaged, 24 months | 2000-01 | 299 | 0.972 | 1.022 | 0.953 | 0.882 | 0.947 | 0.997 | 1.043 | yes |
-| Bottom-up, 3 months | 2000-01 | 320 | 0.699 | 0.748 | 0.703 | 0.749 | 0.814 | 0.664 | 0.702 | yes |
-| Bottom-up, 6 months | 2000-01 | 317 | 0.735 | 0.795 | 0.727 | 0.794 | 0.863 | 0.696 | 0.748 | yes |
-| Bottom-up, 12 months | 2000-01 | 311 | 0.779 | 0.871 | 0.825 | 0.793 | 0.872 | 0.771 | 0.871 | yes |
-| Bottom-up, 24 months | 2000-01 | 299 | 0.949 | 1.022 | 0.953 | 0.916 | 0.947 | 0.959 | 1.043 | yes |
-| + nowcast, 3 months | 2000-01 | 320 | 0.699 | 0.748 | 0.703 | 0.780 | 0.814 | 0.640 | 0.702 | yes |
-| + nowcast, 6 months | 2000-01 | 317 | 0.790 | 0.795 | 0.727 | 0.859 | 0.863 | 0.743 | 0.748 | yes |
-| + nowcast, 12 months | 2000-01 | 311 | 0.865 | 0.871 | 0.825 | 0.869 | 0.872 | 0.864 | 0.871 | yes |
-| + nowcast, 24 months | 2000-01 | 299 | 1.025 | 1.022 | 0.953 | 0.931 | 0.947 | 1.051 | 1.043 |  |
+| Nowcast and bottom-up, averaged, 3 months | 2000-01 | 320 | 0.683 | 0.748 | 0.713 | 0.755 | 0.814 | 0.631 | 0.702 | yes |
+| Nowcast and bottom-up, averaged, 6 months | 2000-01 | 317 | 0.750 | 0.795 | 0.741 | 0.816 | 0.863 | 0.705 | 0.748 | yes |
+| Nowcast and bottom-up, averaged, 12 months | 2000-01 | 311 | 0.808 | 0.871 | 0.833 | 0.814 | 0.872 | 0.804 | 0.871 | yes |
+| Nowcast and bottom-up, averaged, 24 months | 2000-01 | 299 | 0.972 | 1.022 | 0.891 | 0.882 | 0.947 | 0.997 | 1.043 | yes |
+| Bottom-up, 3 months | 2000-01 | 320 | 0.699 | 0.748 | 0.713 | 0.749 | 0.814 | 0.664 | 0.702 | yes |
+| Bottom-up, 6 months | 2000-01 | 317 | 0.735 | 0.795 | 0.741 | 0.794 | 0.863 | 0.696 | 0.748 | yes |
+| Bottom-up, 12 months | 2000-01 | 311 | 0.779 | 0.871 | 0.833 | 0.793 | 0.872 | 0.771 | 0.871 | yes |
+| Bottom-up, 24 months | 2000-01 | 299 | 0.949 | 1.022 | 0.891 | 0.916 | 0.947 | 0.959 | 1.043 | yes |
+| + nowcast, 3 months | 2000-01 | 320 | 0.699 | 0.748 | 0.713 | 0.780 | 0.814 | 0.640 | 0.702 | yes |
+| + nowcast, 6 months | 2000-01 | 317 | 0.790 | 0.795 | 0.741 | 0.859 | 0.863 | 0.743 | 0.748 | yes |
+| + nowcast, 12 months | 2000-01 | 311 | 0.865 | 0.871 | 0.833 | 0.869 | 0.872 | 0.864 | 0.871 | yes |
+| + nowcast, 24 months | 2000-01 | 299 | 1.025 | 1.022 | 0.891 | 0.931 | 0.947 | 1.051 | 1.043 |  |
 
 ### Euro area
 
-No candidate passes both tests: the median of the models stays the headline.
+No candidate passes both tests: the main models' weighted combination is the headline.
 
-* Combined (three-way average): beats the current features at 1 of 4 horizons; RMSE 0.0% below the median of all models on average.
-* Nowcast and bottom-up, averaged: beats the current features at 1 of 4 horizons; RMSE 0.8% below the median of all models on average.
-* Bottom-up: beats the current features at 0 of 4 horizons; RMSE 1.5% above the median of all models on average.
-* + nowcast: beats the current features at 3 of 4 horizons; RMSE 0.4% above the median of all models on average.
-* Half "+ nowcast" and half the median of all models: beats that median over the full sample and both halves at 0 of 4 horizons, so not adopted either.
+* Combined (three-way average): beats the current features at 1 of 4 horizons; RMSE 2.9% above the main models' combination on average.
+* Nowcast and bottom-up, averaged: beats the current features at 1 of 4 horizons; RMSE 2.1% above the main models' combination on average.
+* Bottom-up: beats the current features at 0 of 4 horizons; RMSE 4.5% above the main models' combination on average.
+* + nowcast: beats the current features at 3 of 4 horizons; RMSE 3.2% above the main models' combination on average.
+* Half "+ nowcast" and half the main models' combination: beats that combination over the full sample and both halves at 1 of 4 horizons, so not adopted either.
 
-| candidate, horizon | from | n | candidate | current | median of all models | candidate, to 2012 | current, to 2012 | candidate, 2013 on | current, 2013 on | beats current |
+| candidate, horizon | from | n | candidate | current | main models' combination | candidate, to 2012 | current, to 2012 | candidate, 2013 on | current, 2013 on | beats current |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Combined (three-way average), 3 months | 2007-04 | 233 | 0.785 | 0.818 | 0.783 | 0.760 | 0.887 | 0.792 | 0.799 | yes |
-| Combined (three-way average), 6 months | 2007-07 | 227 | 0.883 | 0.877 | 0.880 | 0.833 | 0.972 | 0.895 | 0.852 |  |
-| Combined (three-way average), 12 months | 2008-01 | 215 | 0.904 | 0.915 | 0.920 | 0.808 | 0.969 | 0.920 | 0.905 |  |
-| Combined (three-way average), 24 months | 2009-01 | 191 | 0.773 | 0.792 | 0.765 | 0.469 | 0.352 | 0.784 | 0.807 |  |
-| Nowcast and bottom-up, averaged, 3 months | 2007-04 | 233 | 0.770 | 0.818 | 0.783 | 0.725 | 0.887 | 0.781 | 0.799 | yes |
-| Nowcast and bottom-up, averaged, 6 months | 2007-07 | 227 | 0.859 | 0.877 | 0.880 | 0.819 | 0.972 | 0.869 | 0.852 |  |
-| Nowcast and bottom-up, averaged, 12 months | 2008-01 | 215 | 0.902 | 0.915 | 0.920 | 0.858 | 0.969 | 0.910 | 0.905 |  |
-| Nowcast and bottom-up, averaged, 24 months | 2009-01 | 191 | 0.787 | 0.792 | 0.765 | 0.557 | 0.352 | 0.796 | 0.807 |  |
-| Bottom-up, 3 months | 2007-04 | 233 | 0.770 | 0.818 | 0.783 | 0.638 | 0.887 | 0.802 | 0.799 |  |
-| Bottom-up, 6 months | 2007-07 | 227 | 0.883 | 0.877 | 0.880 | 0.701 | 0.972 | 0.923 | 0.852 |  |
-| Bottom-up, 12 months | 2008-01 | 215 | 0.928 | 0.915 | 0.920 | 0.785 | 0.969 | 0.951 | 0.905 |  |
-| Bottom-up, 24 months | 2009-01 | 191 | 0.812 | 0.792 | 0.765 | 0.781 | 0.352 | 0.814 | 0.807 |  |
-| + nowcast, 3 months | 2002-01 | 296 | 0.797 | 0.819 | 0.784 | 0.838 | 0.880 | 0.784 | 0.799 | yes |
-| + nowcast, 6 months | 2002-01 | 293 | 0.864 | 0.877 | 0.880 | 0.955 | 0.964 | 0.836 | 0.852 | yes |
-| + nowcast, 12 months | 2002-01 | 287 | 0.909 | 0.911 | 0.917 | 0.928 | 0.935 | 0.905 | 0.905 | yes |
-| + nowcast, 24 months | 2003-01 | 263 | 0.798 | 0.800 | 0.777 | 0.736 | 0.736 | 0.804 | 0.807 |  |
+| Combined (three-way average), 3 months | 2007-04 | 233 | 0.785 | 0.818 | 0.800 | 0.760 | 0.887 | 0.792 | 0.799 | yes |
+| Combined (three-way average), 6 months | 2007-07 | 227 | 0.883 | 0.877 | 0.830 | 0.833 | 0.972 | 0.895 | 0.852 |  |
+| Combined (three-way average), 12 months | 2008-01 | 215 | 0.904 | 0.915 | 0.886 | 0.808 | 0.969 | 0.920 | 0.905 |  |
+| Combined (three-way average), 24 months | 2009-01 | 191 | 0.773 | 0.792 | 0.737 | 0.469 | 0.352 | 0.784 | 0.807 |  |
+| Nowcast and bottom-up, averaged, 3 months | 2007-04 | 233 | 0.770 | 0.818 | 0.800 | 0.725 | 0.887 | 0.781 | 0.799 | yes |
+| Nowcast and bottom-up, averaged, 6 months | 2007-07 | 227 | 0.859 | 0.877 | 0.830 | 0.819 | 0.972 | 0.869 | 0.852 |  |
+| Nowcast and bottom-up, averaged, 12 months | 2008-01 | 215 | 0.902 | 0.915 | 0.886 | 0.858 | 0.969 | 0.910 | 0.905 |  |
+| Nowcast and bottom-up, averaged, 24 months | 2009-01 | 191 | 0.787 | 0.792 | 0.737 | 0.557 | 0.352 | 0.796 | 0.807 |  |
+| Bottom-up, 3 months | 2007-04 | 233 | 0.770 | 0.818 | 0.800 | 0.638 | 0.887 | 0.802 | 0.799 |  |
+| Bottom-up, 6 months | 2007-07 | 227 | 0.883 | 0.877 | 0.830 | 0.701 | 0.972 | 0.923 | 0.852 |  |
+| Bottom-up, 12 months | 2008-01 | 215 | 0.928 | 0.915 | 0.886 | 0.785 | 0.969 | 0.951 | 0.905 |  |
+| Bottom-up, 24 months | 2009-01 | 191 | 0.812 | 0.792 | 0.737 | 0.781 | 0.352 | 0.814 | 0.807 |  |
+| + nowcast, 3 months | 2001-04 | 305 | 0.797 | 0.819 | 0.801 | 0.834 | 0.877 | 0.784 | 0.799 | yes |
+| + nowcast, 6 months | 2001-07 | 299 | 0.864 | 0.877 | 0.830 | 0.955 | 0.963 | 0.836 | 0.852 | yes |
+| + nowcast, 12 months | 2002-01 | 287 | 0.909 | 0.911 | 0.885 | 0.928 | 0.935 | 0.905 | 0.905 | yes |
+| + nowcast, 24 months | 2003-01 | 263 | 0.798 | 0.800 | 0.749 | 0.736 | 0.736 | 0.804 | 0.807 |  |
 
 ## United States
 

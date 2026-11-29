@@ -2,7 +2,7 @@
 
 # Inflation forecasts with econometric machine learning
 
-Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the latest published print.  Forecast origins are month-ends from January 2000 (later for the euro area, whose data start in 1990), each using only data published by then.  Expanding training window from 1960 where data exist; at least ten years of training data.  Twenty-four months ahead the ML models forecast relative to headline moved towards core (see the README).  The headline combination (see `combined.py`) is built from six fast models with information the others lack: in the US the average of models with a nowcast, a bottom-up model of components and models anchored on the professional forecasters' path; in Japan the bottom-up model, fed by the Tokyo CPI.  It is listed for the economies where it passed the adoption rule (`docs/inflation_pilot.md`).  The UK index is the CPI (ONS) from 1988.  RMSE is relative to the random walk (no change in the y/y rate); below 1 beats it.  `*` marks the 75% model confidence set (Hansen-Lunde-Nason, T_max, 2,000 stationary-bootstrap draws); bold is the lowest in each column.  All models of one economy and horizon are scored on the same months.
+Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the latest published print.  Forecast origins are month-ends from January 2000 (later for the euro area, whose data start in 1990), each using only data published by then.  Expanding training window from 1960 where data exist; at least ten years of training data.  Twenty-four months ahead the ML models forecast relative to headline moved towards core (see the README).  The headline combination (see `combined.py`) is built from six fast models with information the others lack: in the US the average of models with a nowcast, a bottom-up model of components and models anchored on the professional forecasters' path; in Japan the bottom-up model, fed by the Tokyo CPI.  It is listed for the economies where it passed the adoption rule (`docs/inflation_pilot.md`).  Elsewhere the headline is the weighted combination: of the 13 models fitted per economy and the three benchmarks, the quarter with the worst record over all errors known at the origin is left out and the others are weighted by the inverse of their mean squared error (`regimes.py`, `docs/inflation_regimes.md`).  The UK index is the CPI (ONS) from 1988.  RMSE is relative to the random walk (no change in the y/y rate); below 1 beats it.  `*` marks the 75% model confidence set (Hansen-Lunde-Nason, T_max, 2,000 stationary-bootstrap draws); bold is the lowest in each column.  All models of one economy and horizon are scored on the same months.
 
 ## 3 months ahead: RMSE relative to the random walk
 
@@ -32,6 +32,7 @@ Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the
 | Mean of non-linear ML | 0.72* | 0.76* | 0.78* | 0.88* | 0.79 |
 | ½ non-linear ML + ½ UCSV | 0.70* | 0.75* | 0.75* | 0.83* | 0.76 |
 | Median of all models | 0.67* | 0.73* | 0.70* | 0.78* | 0.72 |
+| Weighted combination, worst quarter left out | 0.66* | 0.73* | 0.71* | 0.80* | 0.73 |
 | Headline combination (US: nowcast, bottom-up, survey; Japan: bottom-up) | **0.60*** |  | **0.70*** |  |  |
 | Chronos-Bolt (zero-shot) | 1.01 | 0.92 | 1.04 | 0.98* | 0.99 |
 | Chronos-2 (zero-shot) | 0.99 | 0.94 | 1.01 | 0.92* | 0.97 |
@@ -39,7 +40,7 @@ Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the
 | TimesFM 2.5 (zero-shot) | 0.95 | 0.91 | 0.96 | 0.97 | 0.95 |
 | TimesFM 3.0 (zero-shot) | 0.94 | 0.90 | 0.96 | 0.92* | 0.93 |
 | TimesFM 3.0 + macro covariates | 0.78* | 0.83* | 0.85* | 0.86* | 0.83 |
-| N-HiTS (tier 2) | 1.07 | 0.92* | 0.89 | 0.90* | 0.95 |
+| N-HiTS (tier 2) | 1.07 | 0.92 | 0.89 | 0.90* | 0.95 |
 | PatchTST (tier 2) | 0.99 | 0.98 | 0.99 | 0.98 | 0.98 |
 | TiDE (tier 2) | 1.10 | 1.10 | 1.02 | 1.10 | 1.08 |
 | LSTM (tier 2) | 2.05 | 3.05 | 1.99 | 2.83 | 2.48 |
@@ -56,7 +57,7 @@ Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the
 | Elastic net | 0.82* | 0.82* | 0.81* | 0.86* | 0.83 |
 | Diffusion index (PCA) | 0.91* | 0.86* | 0.76* | 0.81* | 0.84 |
 | Three-pass regression filter | 0.84* | 0.94* | 0.99* | 0.83* | 0.90 |
-| Complete subset regression | 0.83* | **0.76*** | 0.80* | **0.81*** | 0.80 |
+| Complete subset regression | 0.83* | 0.76* | 0.80* | **0.81*** | 0.80 |
 | Kernel ridge (RBF) | 0.85* | 0.80* | 0.80* | 0.95* | 0.85 |
 | Random forest | 0.90* | 0.84* | 0.86* | 1.02* | 0.91 |
 | Gradient boosting (LightGBM) | 0.88* | 0.85* | 0.94* | 1.01* | 0.92 |
@@ -72,6 +73,7 @@ Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the
 | Mean of non-linear ML | 0.85* | 0.82* | 0.81* | 0.97* | 0.86 |
 | ½ non-linear ML + ½ UCSV | 0.79* | 0.80* | 0.76* | 0.88* | 0.81 |
 | Median of all models | 0.81* | 0.79* | **0.73*** | 0.88* | 0.80 |
+| Weighted combination, worst quarter left out | 0.80* | **0.75*** | 0.74* | 0.83* | 0.78 |
 | Headline combination (US: nowcast, bottom-up, survey; Japan: bottom-up) | **0.75*** |  | 0.74* |  |  |
 | Chronos-Bolt (zero-shot) | 1.03 | 0.92* | 1.05 | 0.98* | 0.99 |
 | Chronos-2 (zero-shot) | 1.00 | 0.94 | 1.00 | 0.92* | 0.96 |
@@ -112,6 +114,7 @@ Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the
 | Mean of non-linear ML | 0.86* | 0.93* | 0.87* | 0.95* | 0.90 |
 | ½ non-linear ML + ½ UCSV | 0.86* | 0.92* | 0.83* | 0.95* | 0.89 |
 | Median of all models | 0.88* | 0.89* | 0.83* | 0.92* | 0.88 |
+| Weighted combination, worst quarter left out | 0.88* | 0.87* | 0.83* | 0.88* | 0.87 |
 | Headline combination (US: nowcast, bottom-up, survey; Japan: bottom-up) | **0.82*** |  | **0.78*** |  |  |
 | Chronos-Bolt (zero-shot) | 1.06* | 1.00* | 1.05* | 1.00* | 1.03 |
 | Chronos-2 (zero-shot) | 0.98* | 0.96* | 0.98* | 0.94* | 0.96 |
@@ -152,6 +155,7 @@ Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the
 | Mean of non-linear ML | 0.84* | 0.84* | 0.94* | 0.79* | 0.85 |
 | ½ non-linear ML + ½ UCSV | 0.82* | 0.83* | 0.85* | 0.81* | 0.83 |
 | Median of all models | 0.84* | 0.79* | 0.95* | 0.78* | 0.84 |
+| Weighted combination, worst quarter left out | 0.83* | 0.80* | 0.89* | 0.75* | 0.82 |
 | Headline combination (US: nowcast, bottom-up, survey; Japan: bottom-up) | 0.79* |  | 0.95* |  |  |
 | Chronos-Bolt (zero-shot) | 1.14* | 1.06* | 1.11* | 1.04* | 1.09 |
 | Chronos-2 (zero-shot) | 0.89* | 0.90* | 0.93* | 0.91* | 0.91 |
@@ -168,18 +172,18 @@ Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the
 
 US: Survey of Professional Forecasters (Philadelphia Fed), median CPI forecasts, quarterly from 2000; "monthly" scores y/y inflation in the target quarter's last month, "quarterly" the quarterly average (the survey's own target).  Euro area: ECB Survey of Professional Forecasters, mean forecast of y/y HICP 12 and 24 months after the latest print; "one print fewer" handicaps the models by a month.  RMSE relative to no change; p-values are Diebold-Mariano tests against the survey.  The US combination uses the survey itself as one of its inputs.
 
-| economy, horizon | surveys | Professional forecasters | Combined | Median of all models | UCSV | Median + survey, averaged | p: median vs survey | p: combined vs survey |
-|---|---|---|---|---|---|---|---|---|
-| United States, 3 months | 107 | 0.65 | 0.64 | 0.70 | 0.77 | 0.66 | 0.155 | 0.548 |
-| United States, 3 months (quarterly) | 108 | 0.53 | 0.67 | 0.74 | 0.83 | 0.60 | 0.001 | 0.001 |
-| United States, 6 months | 106 | 0.70 | 0.76 | 0.81 | 0.83 | 0.74 | 0.015 | 0.030 |
-| United States, 6 months (quarterly) | 107 | 0.66 | 0.74 | 0.79 | 0.83 | 0.70 | 0.019 | 0.014 |
-| United States, 12 months | 104 | 0.77 | 0.82 | 0.89 | 0.92 | 0.81 | 0.101 | 0.167 |
-| United States, 12 months (quarterly) | 105 | 0.79 | 0.83 | 0.89 | 0.92 | 0.81 | 0.209 | 0.367 |
-| Euro area, 12 months | 97 | 0.88 |  | 0.93 | 0.98 | 0.89 | 0.532 |  |
-| Euro area, 24 months | 89 | 0.72 |  | 0.78 | 0.86 | 0.74 | 0.009 |  |
-| Euro area, 12 months (monthly, one print fewer) | 96 | 0.88 |  | 0.94 | 1.02 | 0.90 | 0.426 |  |
-| Euro area, 24 months (monthly, one print fewer) | 88 | 0.72 |  | 0.78 | 0.87 | 0.74 | 0.004 |  |
+| economy, horizon | surveys | Professional forecasters | Combined | Weighted combination | Median of all models | UCSV | Median + survey, averaged | p: median vs survey | p: weighted vs survey | p: combined vs survey |
+|---|---|---|---|---|---|---|---|---|---|---|
+| United States, 3 months | 107 | 0.65 | 0.64 | 0.69 | 0.70 | 0.77 | 0.66 | 0.155 | 0.148 | 0.548 |
+| United States, 3 months (quarterly) | 108 | 0.53 | 0.67 | 0.73 | 0.74 | 0.83 | 0.60 | 0.001 | 0.000 | 0.001 |
+| United States, 6 months | 106 | 0.70 | 0.76 | 0.80 | 0.81 | 0.83 | 0.74 | 0.015 | 0.022 | 0.030 |
+| United States, 6 months (quarterly) | 107 | 0.66 | 0.74 | 0.78 | 0.79 | 0.83 | 0.70 | 0.019 | 0.022 | 0.014 |
+| United States, 12 months | 104 | 0.77 | 0.82 | 0.89 | 0.89 | 0.92 | 0.81 | 0.101 | 0.087 | 0.167 |
+| United States, 12 months (quarterly) | 105 | 0.79 | 0.83 | 0.89 | 0.89 | 0.92 | 0.81 | 0.209 | 0.217 | 0.367 |
+| Euro area, 12 months | 97 | 0.88 |  | 0.89 | 0.93 | 0.98 | 0.89 | 0.532 | 0.877 |  |
+| Euro area, 24 months | 89 | 0.72 |  | 0.75 | 0.78 | 0.86 | 0.74 | 0.009 | 0.044 |  |
+| Euro area, 12 months (monthly, one print fewer) | 96 | 0.88 |  | 0.90 | 0.94 | 1.02 | 0.90 | 0.426 | 0.769 |  |
+| Euro area, 24 months (monthly, one print fewer) | 88 | 0.72 |  | 0.75 | 0.78 | 0.87 | 0.74 | 0.004 | 0.101 |  |
 
 ## Detail by economy, 12 months ahead
 
@@ -189,7 +193,7 @@ DM > 0: more accurate than the random walk (Harvey-Leybourne-Newbold, two-sided 
 
 | model | RMSE | rel. RW | rel. UCSV | MAE | DM vs RW | DM p | MCS p | in MCS |
 |---|---|---|---|---|---|---|---|---|
-| Random walk (no change) | 2.06 | 1.00 | 1.12 | 1.51 |  |  | 0.561 | yes |
+| Random walk (no change) | 2.06 | 1.00 | 1.12 | 1.51 |  |  | 0.548 | yes |
 | UCSV (Stock-Watson) | 1.83 | 0.89 | 1.00 | 1.28 | +1.32 | 0.187 | 1.000 | yes |
 | AR-type, own inflation only | 2.03 | 0.99 | 1.11 | 1.48 | +0.25 | 0.803 | 1.000 | yes |
 | Ridge | 1.97 | 0.96 | 1.08 | 1.47 | +0.61 | 0.542 | 1.000 | yes |
@@ -213,6 +217,7 @@ DM > 0: more accurate than the random walk (Harvey-Leybourne-Newbold, two-sided 
 | Mean of non-linear ML | 1.78 | 0.86 | 0.97 | 1.37 | +2.06 | 0.040 | 1.000 | yes |
 | ½ non-linear ML + ½ UCSV | 1.76 | 0.86 | 0.96 | 1.28 | +1.98 | 0.047 | 1.000 | yes |
 | Median of all models | 1.81 | 0.88 | 0.99 | 1.36 | +2.28 | 0.022 | 1.000 | yes |
+| Weighted combination, worst quarter left out | 1.80 | 0.88 | 0.98 | 1.36 | +2.18 | 0.029 | 1.000 | yes |
 | Headline combination (US: nowcast, bottom-up, survey; Japan: bottom-up) | 1.69 | 0.82 | 0.92 | 1.24 | +2.22 | 0.027 | 1.000 | yes |
 | Chronos-Bolt (zero-shot) | 2.17 | 1.06 | 1.19 | 1.57 | -0.71 | 0.476 | 1.000 | yes |
 | Chronos-2 (zero-shot) | 2.01 | 0.98 | 1.10 | 1.46 | +0.87 | 0.387 | 1.000 | yes |
@@ -253,6 +258,7 @@ RMSE relative to the random walk by the month being forecast:
 | Mean of non-linear ML | 0.87 | 0.85 | 0.96 | 0.72 |
 | ½ non-linear ML + ½ UCSV | 0.83 | 0.78 | 1.04 | 0.75 |
 | Median of all models | 0.90 | 0.91 | 0.95 | 0.64 |
+| Weighted combination, worst quarter left out | 0.88 | 0.90 | 0.97 | 0.60 |
 | Headline combination (US: nowcast, bottom-up, survey; Japan: bottom-up) | 0.80 | 0.80 | 1.01 | 0.46 |
 | Chronos-Bolt (zero-shot) | 1.03 | 0.93 | 0.97 | 1.46 |
 | Chronos-2 (zero-shot) | 1.04 | 1.01 | 0.95 | 0.89 |
@@ -282,9 +288,9 @@ DM > 0: more accurate than the random walk (Harvey-Leybourne-Newbold, two-sided 
 | Complete subset regression | 1.89 | 0.91 | 0.97 | 1.40 | +0.85 | 0.398 | 1.000 | yes |
 | Kernel ridge (RBF) | 1.86 | 0.89 | 0.95 | 1.36 | +1.14 | 0.253 | 1.000 | yes |
 | Random forest | 2.02 | 0.97 | 1.04 | 1.40 | +0.76 | 0.447 | 1.000 | yes |
-| Gradient boosting (LightGBM) | 2.12 | 1.02 | 1.09 | 1.54 | -0.44 | 0.657 | 0.566 | yes |
+| Gradient boosting (LightGBM) | 2.12 | 1.02 | 1.09 | 1.54 | -0.44 | 0.657 | 0.530 | yes |
 | Macroeconomic random forest | 1.93 | 0.93 | 0.99 | 1.36 | +1.16 | 0.246 | 1.000 | yes |
-| BART | 2.30 | 1.11 | 1.18 | 1.72 | -1.34 | 0.180 | 0.098 |  |
+| BART | 2.30 | 1.11 | 1.18 | 1.72 | -1.34 | 0.180 | 0.093 |  |
 | Hemisphere neural net | 2.00 | 0.96 | 1.03 | 1.44 | +0.31 | 0.757 | 1.000 | yes |
 | Plain neural net (MLP) | 1.70 | 0.82 | 0.87 | 1.23 | +1.44 | 0.150 | 1.000 | yes |
 | Pooled ridge | 1.89 | 0.91 | 0.97 | 1.34 | +1.51 | 0.132 | 1.000 | yes |
@@ -295,6 +301,7 @@ DM > 0: more accurate than the random walk (Harvey-Leybourne-Newbold, two-sided 
 | Mean of non-linear ML | 1.94 | 0.93 | 1.00 | 1.39 | +0.96 | 0.339 | 1.000 | yes |
 | ½ non-linear ML + ½ UCSV | 1.90 | 0.92 | 0.98 | 1.27 | +1.06 | 0.288 | 1.000 | yes |
 | Median of all models | 1.85 | 0.89 | 0.95 | 1.30 | +1.38 | 0.168 | 1.000 | yes |
+| Weighted combination, worst quarter left out | 1.80 | 0.87 | 0.93 | 1.27 | +1.45 | 0.147 | 1.000 | yes |
 | Chronos-Bolt (zero-shot) | 2.09 | 1.00 | 1.07 | 1.38 | -0.09 | 0.930 | 1.000 | yes |
 | Chronos-2 (zero-shot) | 1.99 | 0.96 | 1.02 | 1.32 | +0.83 | 0.404 | 1.000 | yes |
 | Chronos-2 + macro covariates | 1.87 | 0.90 | 0.96 | 1.24 | +1.32 | 0.186 | 1.000 | yes |
@@ -334,6 +341,7 @@ RMSE relative to the random walk by the month being forecast:
 | Mean of non-linear ML | 1.45 | 1.11 | 0.92 | 0.80 |
 | ½ non-linear ML + ½ UCSV | 1.11 | 1.00 | 0.98 | 0.77 |
 | Median of all models | 1.35 | 1.02 | 0.92 | 0.73 |
+| Weighted combination, worst quarter left out | 1.30 | 1.03 | 0.89 | 0.70 |
 | Chronos-Bolt (zero-shot) | 1.12 | 1.00 | 0.99 | 1.01 |
 | Chronos-2 (zero-shot) | 1.06 | 1.04 | 1.00 | 0.85 |
 | Chronos-2 + macro covariates | 1.06 | 0.98 | 0.98 | 0.73 |
@@ -370,11 +378,12 @@ DM > 0: more accurate than the random walk (Harvey-Leybourne-Newbold, two-sided 
 | Pooled ridge | 1.26 | 0.89 | 1.05 | 0.95 | +2.27 | 0.023 | 1.000 | yes |
 | Pooled boosting | 1.28 | 0.91 | 1.07 | 0.91 | +1.02 | 0.308 | 1.000 | yes |
 | Pooled MRF | 1.25 | 0.89 | 1.04 | 0.93 | +2.70 | 0.007 | 1.000 | yes |
-| Pooled BART | 1.48 | 1.05 | 1.23 | 1.10 | -0.40 | 0.689 | 0.577 | yes |
+| Pooled BART | 1.48 | 1.05 | 1.23 | 1.10 | -0.40 | 0.689 | 0.554 | yes |
 | Pooled hemisphere net | 1.31 | 0.93 | 1.10 | 0.96 | +0.52 | 0.605 | 1.000 | yes |
 | Mean of non-linear ML | 1.22 | 0.87 | 1.02 | 0.89 | +1.49 | 0.137 | 1.000 | yes |
 | ½ non-linear ML + ½ UCSV | 1.17 | 0.83 | 0.98 | 0.85 | +2.06 | 0.040 | 1.000 | yes |
 | Median of all models | 1.16 | 0.83 | 0.97 | 0.86 | +2.25 | 0.024 | 1.000 | yes |
+| Weighted combination, worst quarter left out | 1.17 | 0.83 | 0.98 | 0.87 | +2.21 | 0.027 | 1.000 | yes |
 | Headline combination (US: nowcast, bottom-up, survey; Japan: bottom-up) | 1.10 | 0.78 | 0.92 | 0.79 | +3.49 | 0.000 | 1.000 | yes |
 | Chronos-Bolt (zero-shot) | 1.48 | 1.05 | 1.24 | 1.08 | -1.00 | 0.317 | 1.000 | yes |
 | Chronos-2 (zero-shot) | 1.38 | 0.98 | 1.15 | 1.01 | +0.69 | 0.492 | 1.000 | yes |
@@ -415,6 +424,7 @@ RMSE relative to the random walk by the month being forecast:
 | Mean of non-linear ML | 0.97 | 0.75 | 0.78 | 1.35 |
 | ½ non-linear ML + ½ UCSV | 0.85 | 0.74 | 0.80 | 1.21 |
 | Median of all models | 1.02 | 0.74 | 0.82 | 1.09 |
+| Weighted combination, worst quarter left out | 0.99 | 0.75 | 0.81 | 1.14 |
 | Headline combination (US: nowcast, bottom-up, survey; Japan: bottom-up) | 0.78 | 0.78 | 0.74 | 0.83 |
 | Chronos-Bolt (zero-shot) | 1.15 | 1.09 | 0.95 | 0.96 |
 | Chronos-2 (zero-shot) | 1.04 | 0.96 | 0.99 | 0.99 |
@@ -452,11 +462,12 @@ DM > 0: more accurate than the random walk (Harvey-Leybourne-Newbold, two-sided 
 | Pooled ridge | 1.84 | 0.93 | 0.93 | 1.22 | +1.13 | 0.260 | 1.000 | yes |
 | Pooled boosting | 2.13 | 1.07 | 1.08 | 1.37 | -1.09 | 0.275 | 1.000 | yes |
 | Pooled MRF | 2.10 | 1.06 | 1.06 | 1.40 | -1.87 | 0.062 | 1.000 | yes |
-| Pooled BART | 2.33 | 1.17 | 1.18 | 1.56 | -1.16 | 0.245 | 0.328 | yes |
+| Pooled BART | 2.33 | 1.17 | 1.18 | 1.56 | -1.16 | 0.245 | 0.325 | yes |
 | Pooled hemisphere net | 2.02 | 1.02 | 1.02 | 1.33 | -0.11 | 0.915 | 1.000 | yes |
 | Mean of non-linear ML | 1.88 | 0.95 | 0.95 | 1.28 | +0.49 | 0.623 | 1.000 | yes |
 | ½ non-linear ML + ½ UCSV | 1.90 | 0.95 | 0.96 | 1.23 | +0.43 | 0.667 | 1.000 | yes |
 | Median of all models | 1.82 | 0.92 | 0.92 | 1.24 | +0.79 | 0.431 | 1.000 | yes |
+| Weighted combination, worst quarter left out | 1.76 | 0.88 | 0.89 | 1.17 | +0.89 | 0.373 | 1.000 | yes |
 | Chronos-Bolt (zero-shot) | 1.99 | 1.00 | 1.01 | 1.32 | -0.09 | 0.927 | 1.000 | yes |
 | Chronos-2 (zero-shot) | 1.86 | 0.94 | 0.94 | 1.21 | +1.05 | 0.291 | 1.000 | yes |
 | Chronos-2 + macro covariates | 1.77 | 0.89 | 0.89 | 1.15 | +1.30 | 0.192 | 1.000 | yes |
@@ -496,6 +507,7 @@ RMSE relative to the random walk by the month being forecast:
 | Mean of non-linear ML | 0.84 | 1.01 | 1.06 | 0.73 |
 | ½ non-linear ML + ½ UCSV | 0.84 | 0.92 | 1.10 | 0.76 |
 | Median of all models | 0.90 | 0.97 | 1.03 | 0.70 |
+| Weighted combination, worst quarter left out | 0.84 | 0.95 | 1.04 | 0.57 |
 | Chronos-Bolt (zero-shot) | 0.96 | 1.06 | 0.96 | 1.01 |
 | Chronos-2 (zero-shot) | 0.93 | 1.03 | 0.98 | 0.79 |
 | Chronos-2 + macro covariates | 1.14 | 0.98 | 0.96 | 0.70 |
@@ -544,6 +556,7 @@ Chronos and TimesFM were pretrained on public corpora that may contain these CPI
 | Mean of non-linear ML (conformal) | 0.69 | 3.87 | 8.06 | 262 |
 | ½ non-linear ML + ½ UCSV (conformal) | 0.70 | 3.60 | 8.09 | 262 |
 | Median of all models (conformal) | 0.69 | 4.00 | 8.48 | 262 |
+| Weighted combination, worst quarter left out (conformal) | 0.71 | 4.03 | 8.44 | 262 |
 | Chronos-2 + macro covariates (conformal) | 0.70 | 3.62 | 8.97 | 262 |
 | Chronos-2 + macro covariates (posterior) | 0.69 | 3.40 | 6.94 | 262 |
 | TimesFM 3.0 + macro covariates (conformal) | 0.70 | 3.65 | 8.74 | 262 |
@@ -567,6 +580,7 @@ Chronos and TimesFM were pretrained on public corpora that may contain these CPI
 | Mean of non-linear ML (conformal) | 0.51 | 3.54 | 9.46 | 264 |
 | ½ non-linear ML + ½ UCSV (conformal) | 0.50 | 3.23 | 9.10 | 264 |
 | Median of all models (conformal) | 0.52 | 3.28 | 8.96 | 264 |
+| Weighted combination, worst quarter left out (conformal) | 0.56 | 3.18 | 8.86 | 264 |
 | Chronos-2 + macro covariates (conformal) | 0.59 | 2.94 | 8.61 | 264 |
 | Chronos-2 + macro covariates (posterior) | 0.65 | 3.02 | 7.26 | 264 |
 | TimesFM 3.0 + macro covariates (conformal) | 0.61 | 2.99 | 7.77 | 264 |
@@ -590,6 +604,7 @@ Chronos and TimesFM were pretrained on public corpora that may contain these CPI
 | Mean of non-linear ML (conformal) | 0.69 | 2.36 | 4.93 | 264 |
 | ½ non-linear ML + ½ UCSV (conformal) | 0.70 | 2.20 | 4.86 | 264 |
 | Median of all models (conformal) | 0.71 | 2.49 | 4.87 | 264 |
+| Weighted combination, worst quarter left out (conformal) | 0.71 | 2.48 | 4.90 | 264 |
 | Chronos-2 + macro covariates (conformal) | 0.72 | 2.83 | 5.52 | 264 |
 | Chronos-2 + macro covariates (posterior) | 0.74 | 2.83 | 4.72 | 264 |
 | TimesFM 3.0 + macro covariates (conformal) | 0.73 | 2.33 | 4.76 | 264 |
@@ -613,6 +628,7 @@ Chronos and TimesFM were pretrained on public corpora that may contain these CPI
 | Mean of non-linear ML (conformal) | 0.56 | 3.09 | 9.36 | 240 |
 | ½ non-linear ML + ½ UCSV (conformal) | 0.57 | 2.95 | 9.45 | 240 |
 | Median of all models (conformal) | 0.52 | 3.02 | 9.14 | 240 |
+| Weighted combination, worst quarter left out (conformal) | 0.57 | 3.00 | 8.69 | 240 |
 | Chronos-2 + macro covariates (conformal) | 0.64 | 2.92 | 8.92 | 240 |
 | Chronos-2 + macro covariates (posterior) | 0.62 | 2.48 | 7.39 | 240 |
 | TimesFM 3.0 + macro covariates (conformal) | 0.64 | 2.75 | 8.28 | 240 |
@@ -710,7 +726,7 @@ Macroeconomic random forest: average time-varying coefficients (pp of forecast c
 
 ## Latest forecasts
 
-Every model refitted on all realised data and applied at each economy's latest CPI print.  Where an economy has a combined forecast, that is its headline; elsewhere the median of the models is.
+Every model refitted on all realised data and applied at each economy's latest CPI print.  Where an economy has a combined forecast, that is its headline; elsewhere the weighted combination of the models is (the 13 models and three benchmarks, the quarter with the worst record left out, the others weighted by accuracy).
 
 ### United States: latest print 2026-10, y/y 3.94%
 
@@ -728,6 +744,7 @@ Every model refitted on all realised data and applied at each economy's latest C
 | Mean of non-linear ML | 3.39 | 2.56 | 1.93 | 2.23 |
 | ½ non-linear ML + ½ UCSV | 3.78 | 2.86 | 2.66 | 2.81 |
 | Median of all models | 3.42 | 2.45 | 2.05 | 2.24 |
+| Weighted combination, worst quarter left out | 3.65 | 2.75 | 2.65 | 2.44 |
 | Part: models with the nowcast | 3.36 | 2.41 | 1.81 | 2.60 |
 | Part: bottom-up | 3.60 | 2.61 | 2.53 | 2.60 |
 | Part: nowcast models around the survey path | 3.67 | 2.74 | 1.93 | 2.33 |
@@ -751,6 +768,7 @@ Every model refitted on all realised data and applied at each economy's latest C
 | Mean of non-linear ML | 3.86 | 3.86 | 3.58 | 2.83 |
 | ½ non-linear ML + ½ UCSV | 3.95 | 4.01 | 3.92 | 3.55 |
 | Median of all models | 3.84 | 4.00 | 3.99 | 3.00 |
+| Weighted combination, worst quarter left out | 3.86 | 4.05 | 3.84 | 3.19 |
 | TimesFM 3.0 + macro covariates | 3.80 | 3.96 | 3.68 | 3.33 |
 | TimesFM 3.0 + covariates, 80% band | 3.1 to 4.7 | 2.9 to 5.6 | 2.1 to 6.2 | 1.5 to 6.6 |
 
@@ -770,6 +788,7 @@ Every model refitted on all realised data and applied at each economy's latest C
 | Mean of non-linear ML | 2.64 | 2.63 | 2.32 | 2.34 |
 | ½ non-linear ML + ½ UCSV | 2.68 | 2.88 | 2.29 | 2.31 |
 | Median of all models | 2.71 | 2.86 | 2.61 | 2.37 |
+| Weighted combination, worst quarter left out | 2.78 | 3.00 | 2.45 | 2.51 |
 | Part: bottom-up | 3.11 | 3.32 | 3.16 | 2.22 |
 | Headline combination (US: nowcast, bottom-up, survey; Japan: bottom-up) | 3.11 | 3.32 | 3.16 | 2.22 |
 | TimesFM 3.0 + macro covariates | 2.64 | 2.64 | 2.46 | 2.03 |
@@ -791,5 +810,6 @@ Every model refitted on all realised data and applied at each economy's latest C
 | Mean of non-linear ML | 4.15 | 3.29 | 2.80 | 2.51 |
 | ½ non-linear ML + ½ UCSV | 4.43 | 3.63 | 3.46 | 3.31 |
 | Median of all models | 4.10 | 3.65 | 3.17 | 2.53 |
+| Weighted combination, worst quarter left out | 4.23 | 3.72 | 3.21 | 2.66 |
 | TimesFM 3.0 + macro covariates | 3.88 | 3.92 | 3.40 | 2.76 |
 | TimesFM 3.0 + covariates, 80% band | 3.2 to 4.6 | 2.9 to 5.1 | 1.9 to 5.2 | 1.0 to 5.0 |

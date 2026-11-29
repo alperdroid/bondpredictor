@@ -459,13 +459,20 @@ def _economies(results: dict) -> list[str]:
     return [c for c in ECONOMY_ORDER if c in codes] + sorted(codes - set(ECONOMY_ORDER))
 
 
+def live_baseline(baseline: dict, code: str, h: int):
+    """The headline a candidate has to beat: the weighted combination of the models, else their median."""
+    r = baseline.get((code, h, "ens:weighted"))
+    return r if r is not None else baseline.get((code, h, "ens:median"))
+
+
 def adoption(results: dict, baseline: dict, code: str, split: str = "2013-01") -> tuple[str | None, pd.DataFrame]:
-    """Which combination, if any, replaces the median of the models as an economy's headline.
+    """Which combination, if any, replaces the combination of the main models as an economy's headline.
 
     The rule, fixed before the results were seen: take the first of ``CANDIDATES`` that (a) has a lower
     RMSE than the six models on the current features over the full sample and in both sub-periods at
-    three or more of the four horizons, and (b) has a lower RMSE than the live headline, the median of
-    all models (``baseline``: {(economy, horizon, model): frame}), on average over the horizons.
+    three or more of the four horizons, and (b) has a lower RMSE than the headline it would replace
+    (``live_baseline`` of ``baseline``: {(economy, horizon, model): frame}; the weighted combination
+    of the main models, or their median if that is absent), on average over the horizons.
     Returns the winner and one row per candidate and horizon.
     """
     import math
@@ -478,7 +485,7 @@ def adoption(results: dict, baseline: dict, code: str, split: str = "2013-01") -
         wins, vs_live, n_h = 0, [], 0
         for h in sorted({hh for (c, hh, _, _) in results if c == code}):
             F = medians(results, code, h)
-            live = baseline.get((code, h, "ens:median"))
+            live = live_baseline(baseline, code, h)
             if name not in F or "current" not in F or live is None:
                 continue
             d = pd.concat([F[[name, "current"]], live["forecast"].rename("live"), live[["actual", "rw"]]], axis=1).dropna()
@@ -536,7 +543,7 @@ def score_sets(results: dict, code: str, split: str = "2013-01") -> pd.DataFrame
 
 
 def blend_wins(results: dict, baseline: dict, code: str, name: str, split: str = "2013-01") -> int:
-    """Horizons at which half the candidate plus half the median of all models beats that median everywhere.
+    """Horizons at which half the candidate plus half the main models' combination beats that combination everywhere.
 
     "Everywhere": over the full sample and in both sub-periods.
     """
@@ -544,7 +551,7 @@ def blend_wins(results: dict, baseline: dict, code: str, name: str, split: str =
 
     wins, cut = 0, pd.Period(split, "M")
     for h in sorted({hh for (c, hh, _, _) in results if c == code}):
-        F, live = medians(results, code, h), baseline.get((code, h, "ens:median"))
+        F, live = medians(results, code, h), live_baseline(baseline, code, h)
         if name not in F or live is None:
             continue
         d = pd.concat([F[name].rename("c"), live["forecast"].rename("live"), live["actual"]], axis=1).dropna()
@@ -572,15 +579,18 @@ def report(results: dict, store: dict, surveys: dict | None = None, baseline: di
         L += ["## What becomes the headline", "",
               "Rule, fixed before the UK, Japan and euro-area runs: the first combination below that beats the six "
               "models on the current features over the full sample and in both halves at three or more of the four "
-              "horizons, and beats the median of all models (the previous headline) on average over the horizons.  "
+              "horizons, and beats the main models' combination (the headline it would replace) on average over "
+              "the horizons.  That combination is the weighted one of `docs/inflation_regimes.md`: the 13 models and "
+              "three benchmarks, the worst quarter left out, the others weighted by accuracy; until November 2026 it "
+              "was the median of all models, and the switch changed no decision.  "
               "Candidates in order: the three-way average where a survey exists, nowcast and bottom-up averaged, "
               "bottom-up alone, nowcast alone.  Where nothing passes, the best candidate was also averaged "
-              "half-and-half with the median of all models, a check added after the first results.", ""]
+              "half-and-half with the main models' combination, a check added after the first results.", ""]
         for code in _economies(results):
             winner, t = adoption(results, baseline, code)
             if t.empty:
                 continue
-            cols = {"candidate": "all:candidate", "current": "all:current", "median of all models": "all:live",
+            cols = {"candidate": "all:candidate", "current": "all:current", "main models' combination": "all:live",
                     "candidate, to 2012": "first:candidate", "current, to 2012": "first:current",
                     "candidate, 2013 on": "second:candidate", "current, 2013 on": "second:current"}
             show = pd.DataFrame({"from": t["from"], "n": t["n"].astype(int).astype(str),
@@ -592,13 +602,13 @@ def report(results: dict, store: dict, surveys: dict | None = None, baseline: di
                 r = g.iloc[0]
                 gap = 100.0 * (r["vs median"] - 1.0)
                 notes.append(f"* {SET_LABELS[name]}: beats the current features at {int(r['wins'])} of {len(g)} horizons; "
-                             f"RMSE {abs(gap):.1f}% {'below' if gap < 0 else 'above'} the median of all models on average"
+                             f"RMSE {abs(gap):.1f}% {'below' if gap < 0 else 'above'} the main models' combination on average"
                              + (": **adopted**." if r["adopted"] else "."))
             verdict = (f"**{SET_LABELS[winner]}** becomes the headline." if winner
-                       else "No candidate passes both tests: the median of the models stays the headline.")
+                       else "No candidate passes both tests: the main models' weighted combination is the headline.")
             if not winner:
                 first = t.sort_values(["wins", "vs median"], ascending=[False, True])["candidate"].iloc[0]
-                notes.append(f"* Half \"{SET_LABELS[first]}\" and half the median of all models: beats that median over the "
+                notes.append(f"* Half \"{SET_LABELS[first]}\" and half the main models' combination: beats that combination over the "
                              f"full sample and both halves at {blend_wins(results, baseline, code, first)} of 4 horizons, so "
                              "not adopted either.")
             L += [f"### {NAMES.get(code, code)}", "", verdict, "", *notes, "",

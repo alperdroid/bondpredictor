@@ -14,6 +14,7 @@ them back into `output/inflation/*.pkl` for `report` and `site`.
 | `deep.csv.gz` | N-HiTS, PatchTST, TiDE, LSTM (when present) |
 | `pilot_US.csv.gz`, `_UK`, `_JP`, `_EA` | six fast models with the nowcast, survey-path and bottom-up variants (`model` is `set\|model`; `comp:<name>` are the component forecasts behind `bottom_up`); the combined forecast is built from these |
 | `variants/backtest_JP_h24_noanchor.csv.gz` | Japan, 24 months ahead, without the core anchor (for comparison) |
+| `history/backtest_US.csv.gz`, `_UK`, `_JP` | the same benchmarks and models at origins 1972-01 to 1999-12 (29 November 2026, same code and data).  They are not unpacked: `regimes`, `report`, `site` and `forecast` read them from here to give the weighted combination a long record and the regime study the 1970s and 1980s |
 
 Run on 27 November 2026 with data to October 2026: 24-month forecasts of the
 ML models anchored on core inflation, US models with the underlying-inflation

@@ -240,6 +240,14 @@ def with_combined(results: dict, res_dir: Path) -> dict:
     return {**results, **combined_backtest(pd.read_pickle(path))}
 
 
+def with_weighted(results: dict) -> dict:
+    """``results`` plus the backtest of the weighted combination of the models (``regimes``)."""
+    from .regime_study import load_history
+    from .regimes import weighted_backtest, with_history
+
+    return {**results, **weighted_backtest(with_history(results, load_history()))[0]}
+
+
 def cmd_report(args):
     from .report import build_report, latest_section, replace_latest
 
@@ -259,7 +267,7 @@ def cmd_report(args):
         p = Path(args.results) / extra
         if p.exists():
             results = {**results, **pd.read_pickle(p)}
-    results = with_combined(results, Path(args.results))
+    results = with_combined(with_weighted(results), Path(args.results))
     fc_path = Path(args.results) / "latest.csv"
     latest = pd.read_csv(fc_path) if fc_path.exists() else None
     surveys = None
@@ -269,7 +277,7 @@ def cmd_report(args):
         from .surveys import compare, load_surveys
 
         full = {(c, h, m): r for c in ("US", "EA") for h in args.horizons for m, r in collect(results, c, h).items()}
-        surveys = compare(store, full, load_surveys(DL(max_age_days=7)), models=("ens:median", "ucsv", "ens:combined"))
+        surveys = compare(store, full, load_surveys(DL(max_age_days=7)), models=("ens:median", "ucsv", "ens:combined", "ens:weighted"))
         surveys.to_csv(Path(args.out).with_name("inflation_surveys.csv"), index=False)
     text, tables = build_report(results, robust, store, args.countries, args.horizons, latest, n_boot=args.n_boot,
                                 surveys=surveys)
@@ -281,7 +289,26 @@ def cmd_report(args):
     print(f"\nwrote {out} and {out.with_suffix('.csv')}")
 
 
+def add_weighted_rows(table: pd.DataFrame, res_dir: Path) -> pd.DataFrame:
+    """Add the weighted combination to the latest forecasts and write its weights (needs the stored backtests)."""
+    path = res_dir / "results.pkl"
+    if not path.exists():
+        print(f"no {path}: the weighted combination needs the backtests (results unpack); skipped")
+        return table
+    from .regime_study import load_history
+    from .regimes import add_weighted, with_history
+
+    table, weights = add_weighted(table, with_history(pd.read_pickle(path), load_history()))
+    weights.to_csv(res_dir / "weights.csv", index=False)
+    return table
+
+
 def cmd_forecast(args):
+    if args.reweight:  # no refit: recompute the weighted combination from the forecasts on disk
+        out = Path(args.out)
+        add_weighted_rows(pd.read_csv(out / "latest.csv"), out).to_csv(out / "latest.csv", index=False)
+        print(f"updated the weighted combination in {out / 'latest.csv'} and wrote {out / 'weights.csv'}")
+        return
     from .forecast import latest_forecasts
 
     store = load_frames(args)
@@ -297,6 +324,7 @@ def cmd_forecast(args):
         table = pd.concat([table, extra], ignore_index=True).sort_values(["country", "horizon", "model"]).reset_index(drop=True)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    table = add_weighted_rows(table, out)
     table.to_csv(out / "latest.csv", index=False)
     with pd.option_context("display.width", 200, "display.max_rows", 500):
         print(table.to_string(index=False, float_format=lambda v: f"{v:.2f}"))
@@ -336,7 +364,7 @@ def cmd_site(args):
     for name in ("results.pkl", "deep.pkl", "foundation.pkl"):
         if (res_dir / name).exists():
             results = {**results, **pd.read_pickle(res_dir / name)}
-    results = with_combined(results, res_dir)
+    results = with_combined(with_weighted(results), res_dir)
     # Without a backtest on disk, keep the backtest parts of the page built last time.
     prev_path = Path(args.previous or args.out)
     previous = None
@@ -347,7 +375,9 @@ def cmd_site(args):
     data = site_data(store, results, pd.read_csv(res_dir / "latest.csv"),
                      pd.read_pickle(scen_path) if scen_path.exists() else None, pd.read_csv(args.scores),
                      {c: store["frames"][c] for c in CODES}, previous=previous,
-                     surveys=pd.read_csv(args.surveys) if Path(args.surveys).exists() else None)
+                     surveys=pd.read_csv(args.surveys) if Path(args.surveys).exists() else None,
+                     weights=pd.read_csv(res_dir / "weights.csv") if (res_dir / "weights.csv").exists() else None,
+                     regimes=pd.read_pickle(res_dir / "regimes.pkl") if (res_dir / "regimes.pkl").exists() else None)
     (res_dir / "site.json").write_text(json.dumps(data))
     out = write_site(data, Path(args.template), Path(args.out))
     print(f"wrote {out} ({out.stat().st_size / 1e6:.2f} MB)")
@@ -434,7 +464,7 @@ def cmd_pilot(args):
         if base_path.exists():  # the main backtest, with its ensembles: the yardstick for adopting a combination
             from .report import collect
 
-            main = pd.read_pickle(base_path)
+            main = with_weighted(pd.read_pickle(base_path))
             baseline = {(c, h, m): r for c in args.countries for h in args.horizons for m, r in collect(main, c, h).items()}
         text = report(pd.read_pickle(out / "pilot.pkl"), store, load_surveys(DL(cache_dir=args.cache, max_age_days=args.max_age)),
                       baseline)
@@ -458,6 +488,34 @@ def cmd_pilot(args):
         med = table[table["model"] == "median"]
         print(med.pivot_table(index=["economy", "horizon"], columns="set", values="rel_rw").round(3).to_string())
     print(f"wrote {out / 'pilot.pkl'} ({len(res)} forecast series) and pilot_table.csv")
+
+
+def cmd_regimes(args):
+    """The regime study: which combination of the models to use, and whether to shift it with the regime."""
+    from . import regime_study as RS
+
+    store = load_frames(args)
+    res_dir = Path(args.results)
+    results = pd.read_pickle(res_dir / "results.pkl")
+    t0 = time.time()
+    study = RS.run(results, {c: f[0] for c, f in store["frames"].items()}, n_jobs=args.jobs,
+                   log=lambda m: print(f"[{time.time() - t0:5.0f}s] {m}", flush=True))
+    pd.to_pickle(study, res_dir / "regimes.pkl")
+    margin = None
+    pilot_path = res_dir / "pilot" / "pilot.pkl"
+    if pilot_path.exists():  # how far Japan's headline is ahead of the weighted combination
+        from .pilot import adoption
+        from .report import collect
+
+        main = with_weighted(results)
+        baseline = {("JP", h, m): r for h in args.horizons for m, r in collect(main, "JP", h).items()}
+        winner, t = adoption(pd.read_pickle(pilot_path), baseline, "JP")
+        if winner:
+            margin = float(t.loc[t["candidate"] == winner, "vs median"].iloc[0])
+    out = Path(args.out)
+    out.write_text(RS.render(study, margin))
+    study[("compare", "recent", True)].to_csv(out.with_suffix(".csv"))
+    print(f"wrote {out}, {out.with_suffix('.csv')} and {res_dir / 'regimes.pkl'}")
 
 
 def cmd_results(args):
@@ -552,6 +610,13 @@ def build_parser():
     ex.add_argument("--out", default="docs/inflation_drivers.md")
     ex.set_defaults(func=cmd_explain)
 
+    rg = sub.add_parser("regimes", parents=[common], help="regime study: which combination, and whether to shift it")
+    rg.add_argument("--horizons", nargs="+", type=int, default=[3, 6, 12, 24])
+    rg.add_argument("--results", default="output/inflation")
+    rg.add_argument("--jobs", type=int, default=4)
+    rg.add_argument("--out", default="docs/inflation_regimes.md")
+    rg.set_defaults(func=cmd_regimes)
+
     rep = sub.add_parser("report", parents=[common])
     rep.add_argument("--horizons", nargs="+", type=int, default=[3, 6, 12, 24])
     rep.add_argument("--results", default="output/inflation")
@@ -565,6 +630,8 @@ def build_parser():
     f.add_argument("--horizons", nargs="+", type=int, default=[3, 6, 12, 24])
     f.add_argument("--jobs", type=int, default=1)
     f.add_argument("--no-combined", action="store_true", help="skip the combined forecast (needs pump-price and component data)")
+    f.add_argument("--reweight", action="store_true",
+                   help="no refit: recompute the weighted combination and its weights from the forecasts on disk")
     f.add_argument("--out", default="output/inflation")
     f.set_defaults(func=cmd_forecast)
 
