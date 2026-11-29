@@ -5,22 +5,26 @@ adaptive lasso, elastic net, kernel ridge, random forest, gradient boosting;
 see ``pilot.py`` for how each is built):
 
 * ``nowcast``: the direct models, with the nowcast of the month that is not
-  yet published and this month's pump prices among their predictors;
+  yet published among their predictors (from this month's pump prices in the
+  US, from the four largest economies' flash HICPs in the euro area);
 * ``bottom_up``: energy, food, core goods and services inflation forecast
   separately and added up;
 * ``nowcast+survey_anchor``: the nowcast models forecasting the deviation
   from the professional forecasters' expected path.
 
 ``PARTS`` lists the parts used in each economy.  An economy is listed only if
-the combination passed the rule in ``pilot.adoption``: better than the same six
+a combination passed the rule in ``pilot.adoption``: better than the same six
 models without the new information over the full backtest and in both halves
-at three or more of the four horizons, and better than the median of all
-models on average (``docs/inflation_pilot.md``).  The US passed with all three
-parts and Japan, narrowly, with the bottom-up model alone; in the UK and the
-euro area the headline is the weighted combination of the models
-(``regimes.weighted_combination``, ``docs/inflation_regimes.md``).  At an origin where a
-part has no forecast yet (too little history), the parts that exist are
-averaged.
+at three or more of the four horizons, and better than the headline it
+replaces, the weighted combination of the main models, on average
+(``docs/inflation_pilot.md``); or, at 3 or 6 months alone, the rule in
+``pilot.adoption_by_horizon``.  Since the rerun of 29 November 2026 with the
+base-effect models: the US with all three parts at every horizon; the euro
+area, fed by the national flash estimates, with all three at 3 months and the
+nowcast models at 6.  Japan's bottom-up model no longer passes, so Japan, the
+UK, and the euro area beyond 6 months have the weighted combination of the
+models (``regimes.weighted_combination``).  At an origin where a part has no
+forecast yet (too little history), the parts that exist are averaged.
 """
 
 from __future__ import annotations
@@ -35,8 +39,11 @@ MEDIAN = "ens:median"
 # An economy's parts: one tuple for every horizon, or {horizon: tuple} where they differ by horizon.
 PARTS: dict[str, tuple[str, ...] | dict[int, tuple[str, ...]]] = {
     "US": ("nowcast", "bottom_up", "nowcast+survey_anchor"),
-    "JP": ("bottom_up",),  # its component models are fed by the Tokyo CPI, published four weeks before the national one
+    "EA": {3: ("nowcast", "bottom_up", "nowcast+survey_anchor"), 6: ("nowcast",)},
 }
+# Economies whose nowcast needs data entered by hand: without it at the latest origin, the parts that use
+# the nowcast are not forecast live and the headline falls back to the weighted combination.
+FLASH = ("EA",)
 
 
 def parts_for(code: str, h: int | None = None, parts: dict | None = None) -> tuple[str, ...]:
@@ -88,6 +95,14 @@ def combined_backtest(pilot: dict, parts: dict | None = None) -> dict:
     return out
 
 
+def has_nowcast_signal(dl, code: str, index: pd.PeriodIndex, k: pd.Period) -> bool:
+    """Whether the economy's nowcast signal exists at origin ``k`` (for the euro area: every flash is in)."""
+    from .pilot import extra_columns, nowcast_signal
+
+    sig = nowcast_signal(extra_columns(dl, code, index)[0], code)
+    return sig is not None and k in sig.index and bool(pd.notna(sig.loc[k]))
+
+
 def latest_combined(store: dict, dl, horizons, parts: dict | None = None, n_jobs: int = 1) -> pd.DataFrame:
     """The combination and its parts, every model refitted on all realised data at each economy's latest print.
 
@@ -104,6 +119,12 @@ def latest_combined(store: dict, dl, horizons, parts: dict | None = None, n_jobs
             continue
         frame = store["frames"][c][0]
         k = latest_origin(frame)
+        if c in FLASH and not has_nowcast_signal(dl, c, frame.index, k):
+            print(f"{c}: no flash estimates for {k} in data/manual/ea_flash.csv; its combination is skipped")
+            hs = tuple(h for h in hs if not any(p.startswith("nowcast") for p in parts_for(c, h, parts)))
+            every = tuple(dict.fromkeys(p for h in hs for p in parts_for(c, h, parts)))
+            if not hs:
+                continue
         direct = [p for p in every if p != "bottom_up"]
         res = run_pilot(store, dl, [c], hs, start=str(k), end=str(k), n_jobs=n_jobs,
                         bottomup="bottom_up" in every, sets=direct)

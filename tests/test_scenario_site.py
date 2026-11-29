@@ -271,3 +271,13 @@ def test_live_and_scenario_fits_use_the_same_offset_as_the_backtest():
         bt = run_backtest(frame, groups, 3, s, **kw)
         sc = model_responses(frame, groups, "US", 3, s, min_train=60, min_hist=24)
         assert sc["base"] == pytest.approx(float(bt["forecast"].iloc[-1]))
+
+
+def test_model_zoo_uses_the_base_effect_path_where_adopted():
+    from bondpredictor.inflation.backtest import BASE_HORIZONS, model_zoo
+
+    specs = {s.name: s for s in model_zoo(1)}
+    assert specs["rf"].base_horizons == (3, 6) and specs["hnn"].base_horizons == (3,)
+    assert specs["adalasso"].base_horizons == () and specs["csr"].base_horizons == ()
+    assert all(specs[m].base_horizons == () for m in ("rw", "ucsv", "ar"))
+    assert all(set(h) <= {3, 6} for h in BASE_HORIZONS.values())  # never at 12 or 24 months, where the anchor applies

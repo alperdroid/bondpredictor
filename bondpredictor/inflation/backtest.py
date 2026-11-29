@@ -191,7 +191,10 @@ def run_backtest(frame: pd.DataFrame, groups: dict[str, str], h: int, spec: Spec
 # rather than the change from today's rate.  Chosen by a rule fixed before the slow models' results:
 # the base-effect version lowers the model's RMSE, averaged over the four economies, over 2000-2026
 # and in each half (target months to 2012 and from 2013); see docs/inflation_regimes.md.
-BASE_HORIZONS: dict[str, tuple[int, ...]] = {}  # filled once the backtests of every model are in
+BASE_HORIZONS: dict[str, tuple[int, ...]] = {
+    "ridge": (3, 6), "enet": (3, 6), "di": (3,), "3prf": (3, 6), "krr": (3, 6), "rf": (3, 6), "lgbm": (3, 6),
+    "mrf": (3, 6), "bart": (3, 6), "hnn": (3,), "mlp": (3, 6),  # not the adaptive lasso or subset regression
+}
 
 
 def model_zoo(tier: int = 1) -> list[Spec]:

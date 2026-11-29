@@ -172,8 +172,9 @@ def ea_comparison(frame: pd.DataFrame, results: dict, ecb: dict[int, pd.Series],
                 rec[name] = r["forecast"].get(k, np.nan) if r is not None else np.nan
             recs.append(rec)
         df = pd.DataFrame(recs).set_index("target")
+        here = [m for m in models if (h, m) in results]  # a model may exist at some horizons only
         rows.append({"economy": "EA", "horizon": h, "basis": "monthly" if lag == 0 else "monthly, one print fewer",
-                     **_score(df, h, ["survey", *models])})
+                     **_score(df[["survey", "actual", "rw", *here]], h, ["survey", *here])})
     return pd.DataFrame(rows)
 
 

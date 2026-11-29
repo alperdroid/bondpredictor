@@ -65,14 +65,26 @@ LATEST_MODELS = ("ucsv", "ridge", "csr", "krr", "lgbm", "mrf", "hnn", "mlp", "en
 PART_WORDS = {"nowcast": "nowcast", "bottom_up": "bottom-up", "nowcast+survey_anchor": "survey-anchored"}
 
 
-def headline_info(code: str, model: str) -> dict:
-    """How an economy's headline forecast is described on the page."""
+def headline_info(code: str, model) -> dict:
+    """How an economy's headline forecast is described on the page.
+
+    ``model``: the headline model, or {horizon: model} where it differs by horizon.
+    """
+    if isinstance(model, dict):
+        heads = {int(h): m for h, m in model.items()}
+        if len(set(heads.values())) == 1:
+            return headline_info(code, next(iter(heads.values())))
+        short = sorted(h for h, m in heads.items() if m == combined.KEY)
+        rest = headline_info(code, next(m for m in heads.values() if m != combined.KEY))
+        first = headline_info(code, combined.KEY)
+        return {"model": combined.KEY, "short": "Headline model", "parts": first["parts"], "byH": {str(h): m for h, m in heads.items()},
+                "upTo": max(short), "what": f"{first['what']} up to {max(short)} months and {rest['what']} beyond"}
     if model == combined.WEIGHTED:
         return {"model": model, "short": "Weighted model", "parts": [],
                 "what": "an accuracy-weighted combination of 13 econometric ML models and three benchmarks"}
     if model != combined.KEY:
         return {"model": model, "short": "Median model", "what": "the median of 13 econometric ML models", "parts": []}
-    parts = list(combined.PARTS[code])
+    parts = list(combined.parts_for(code))
     words = [PART_WORDS[p] for p in parts]
     what = (f"a combination of {', '.join(words[:-1])} and {words[-1]} models" if len(words) > 1
             else f"the {words[0]} model{'' if parts[0] == 'bottom_up' else 's'}")
@@ -155,11 +167,12 @@ def site_data(store: dict, results: dict, latest: pd.DataFrame, scenarios: dict 
         out["economies"].append({"code": c, "name": NAMES[c], "index": INDEX[c], "month": str(hist.index.max()),
                                  "value": _r(hist.iloc[-1])})
         out["latest"][c], out["paths"][c], out["subperiods"][c] = {}, {}, {}
+        heads = {}
         for h in HORIZONS:
             res = collect(results, c, h)
             lat = latest[(latest.country == c) & (latest.horizon == h)].set_index("model")
-            head = headline_model(c, lat.index)  # the combination where adopted, else the median of the models
-            out["headline"][c] = headline_info(c, head)
+            head = heads[h] = headline_model(c, lat.index, h)  # the combination where adopted, else the weighted one
+            out["headline"][c] = headline_info(c, heads)
             med = float(lat.loc[head, "forecast"])
             backtest = "ens:median" in res
             if not backtest and previous is None:
@@ -171,7 +184,7 @@ def site_data(store: dict, results: dict, latest: pd.DataFrame, scenarios: dict 
             else:
                 old = previous["latest"][c][str(h)]
                 width = {k: v - old.get("headline", old.get("median")) for k, v in old["bands"].items()}
-            entry = {"target": str(lat["target_month"].iloc[0]), "headline": _r(med),
+            entry = {"target": str(lat["target_month"].iloc[0]), "headline": _r(med), "head": head,
                      "bands": {k: _r(med + v) for k, v in width.items()},
                      "models": {m: _r(lat.loc[m, "forecast"]) for m in LATEST_MODELS if m in lat.index},
                      "parts": {m[5:]: _r(lat.loc[m, "forecast"]) for m in lat.index if m.startswith("part:")}}
@@ -186,6 +199,9 @@ def site_data(store: dict, results: dict, latest: pd.DataFrame, scenarios: dict 
                     if m == "fm:timesfm3_cov":
                         entry["tfmBand"] = [_r(row["q10"]), _r(row["q90"])]
             out["latest"][c][h] = entry
+            pending = [hh for hh in HORIZONS if hh <= h and combined.parts_for(c, hh) and heads.get(hh) != combined.KEY]
+            if pending:  # adopted, but not forecast live (e.g. the euro-area flash estimates are not in yet)
+                out["headline"][c]["pending"] = pending
             if not backtest:
                 reused = True
                 out["paths"][c][h] = previous["paths"][c][str(h)]

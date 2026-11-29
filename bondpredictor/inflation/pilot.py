@@ -631,6 +631,13 @@ def report(results: dict, store: dict, surveys: dict | None = None, baseline: di
          "published four weeks before the national index (the backtest uses its revised values).", ""]
     if baseline:
         L += ["## What becomes the headline", "",
+              "Since 29 November 2026 the six models forecast relative to the base-effect path at 3 and 6 months "
+              "where the main models do (all but the adaptive lasso), and the euro-area nowcast is built from the "
+              "German, French, Italian and Spanish HICPs, known at the end of their month through the flash "
+              "estimates (their final values stand in for the flashes here).  A second rule, fixed before that "
+              "rerun, applies where nothing is adopted for all horizons: at 3 or 6 months alone, the first "
+              "candidate that beats both the six models on the current features and the headline it would "
+              "replace, over the full sample and in each half.", "",
               "Rule, fixed before the UK, Japan and euro-area runs: the first combination below that beats the six "
               "models on the current features over the full sample and in both halves at three or more of the four "
               "horizons, and beats the main models' combination (the headline it would replace) on average over "
@@ -658,8 +665,11 @@ def report(results: dict, store: dict, surveys: dict | None = None, baseline: di
                 notes.append(f"* {SET_LABELS[name]}: beats the current features at {int(r['wins'])} of {len(g)} horizons; "
                              f"RMSE {abs(gap):.1f}% {'below' if gap < 0 else 'above'} the main models' combination on average"
                              + (": **adopted**." if r["adopted"] else "."))
+            byh = {} if winner else adoption_by_horizon(results, baseline, code)
             verdict = (f"**{SET_LABELS[winner]}** becomes the headline." if winner
-                       else "No candidate passes both tests: the main models' weighted combination is the headline.")
+                       else "No candidate passes both tests: the main models' weighted combination is the headline"
+                       + (", except " + "; ".join(f"at {h} months, where **{SET_LABELS[n]}** passes the per-horizon rule"
+                                                  for h, n in byh.items()) + "." if byh else "."))
             if not winner:
                 first = t.sort_values(["wins", "vs median"], ascending=[False, True])["candidate"].iloc[0]
                 notes.append(f"* Half \"{SET_LABELS[first]}\" and half the main models' combination: beats that combination over the "

@@ -169,3 +169,21 @@ def test_euro_area_nowcast_signal_weights_the_four_economies():
     us = pd.DataFrame({"gasoline_yoy": [1.0, 2.0, np.nan]}, index=idx)
     assert pilot.nowcast_signal(us, "US").tolist()[:2] == [1.0, 2.0]
     assert pilot.nowcast_signal(pd.DataFrame(index=idx), "EA") is None
+
+
+def test_parts_can_differ_by_horizon(monkeypatch):
+    monkeypatch.setattr(combined, "PARTS", {"US": ("nowcast", "bottom_up"), "EA": {3: ("nowcast",), 6: ("nowcast", "bottom_up")}})
+    assert combined.parts_for("US", 12) == ("nowcast", "bottom_up")
+    assert combined.parts_for("EA", 3) == ("nowcast",) and combined.parts_for("EA", 12) == ()
+    assert combined.parts_for("EA") == ("nowcast", "bottom_up") and combined.parts_for("UK") == ()
+    avail = ["ens:median", combined.KEY, combined.WEIGHTED]
+    assert combined.headline_model("EA", avail, 3) == combined.KEY
+    assert combined.headline_model("EA", avail, 24) == combined.WEIGHTED
+    idx = pd.period_range("2010-01", periods=4, freq="M")
+    pil = {}
+    for h in (3, 6, 12):
+        for s, v in (("nowcast", 2.0), ("bottom_up", 4.0), ("current", 3.0)):
+            pil[("EA", h, s, "ridge")] = pd.DataFrame({"forecast": v, "rw": 1.0, "actual": 2.5}, index=idx)
+    bt = combined.combined_backtest(pil)
+    assert set(bt) == {("EA", 3, combined.KEY), ("EA", 6, combined.KEY)}
+    assert (bt[("EA", 3, combined.KEY)]["forecast"] == 2.0).all() and (bt[("EA", 6, combined.KEY)]["forecast"] == 3.0).all()

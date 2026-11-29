@@ -22,7 +22,7 @@ LABELS = {
     "panel:bart": "Pooled BART", "panel:hnn": "Pooled hemisphere net",
     "ens:ml": "Mean of non-linear ML", "ens:ml+ucsv": "½ non-linear ML + ½ UCSV", "ens:median": "Median of all models",
     "ens:weighted": "Weighted combination, worst quarter left out",
-    "ens:combined": "Headline combination (US: nowcast, bottom-up, survey; Japan: bottom-up)",
+    "ens:combined": "Headline combination (US: nowcast, bottom-up, survey; euro area to 6 months: flash nowcast, bottom-up, survey)",
     "part:nowcast": "Part: models with the nowcast", "part:bottom_up": "Part: bottom-up",
     "part:nowcast+survey_anchor": "Part: nowcast models around the survey path",
     "deep:nhits": "N-HiTS (tier 2)", "deep:patchtst": "PatchTST (tier 2)", "deep:tide": "TiDE (tier 2)",
@@ -255,11 +255,15 @@ def build_report(results: dict, robust: dict, store: dict, countries, horizons, 
     L += ["Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the latest published "
           "print.  Forecast origins are month-ends from January 2000 (later for the euro area, whose data start "
           "in 1990), each using only data published by then.  Expanding training window from 1960 where data "
-          "exist; at least ten years of training data.  Twenty-four months ahead the ML models forecast relative "
+          "exist; at least ten years of training data.  At 3 and 6 months most ML models forecast the deviation from "
+          "the known base-effect path (the months that leave the 12-month window); see `backtest.BASE_HORIZONS`.  "
+          "Twenty-four months ahead the ML models forecast relative "
           "to headline moved towards core (see the README).  The headline combination (see `combined.py`) is built "
           "from six fast models with information the others lack: in the US the average of models with a nowcast, a "
-          "bottom-up model of components and models anchored on the professional forecasters' path; in Japan the "
-          "bottom-up model, fed by the Tokyo CPI.  It is listed for the economies where it passed the adoption rule "
+          "bottom-up model of components and models anchored on the professional forecasters' path; in the euro area, "
+          "at 3 and 6 months only, the same built on the German, French, Italian and Spanish HICPs, whose flash "
+          "estimates come out before the euro-area figure (final values stand in for the flashes in the backtest).  "
+          "It is listed for the economies and horizons where it passed the adoption rules "
           "(`docs/inflation_pilot.md`).  Elsewhere the headline is the weighted combination: of the 13 models "
           "fitted per economy and the three benchmarks, the quarter with the worst record over all errors known "
           "at the origin is left out and the others are weighted by the inverse of their mean squared error "

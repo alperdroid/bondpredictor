@@ -726,6 +726,7 @@ function renderOutlook() {
     el("b", { text: pct(L12.headline) }), ` in ${fmtYM(L12.target)}, with an 80% range of ${pct(L12.bands.q10)} to ${pct(L12.bands.q90)}. The ranges come from the model's own errors over the past ten years, so the 2021–22 surge stretches them upwards.`,
     ...(parts.length > 1 ? [` Its parts: ${listOf(parts.map(([k, v]) => `${PART[k] || k} ${pct(v)}`))}; the median of the 13 models is ${pct(L12.models["ens:median"])}.`]
       : parts.length ? [` The median of the 13 models, the previous headline, is ${pct(L12.models["ens:median"])}.`]
+      : HEAD(c).byH ? [` Up to ${HEAD(c).upTo} months the headline is the combination fed with ${c === "EA" ? "the national flash estimates" : "the nowcast"} (${listOf(H.filter(h => Lc[h].head === "ens:combined").map(h => `${pct(Lc[h].headline)} at ${h} months`))}); beyond that it is the weighted combination of the main models.`]
       : HEAD(c).model === "ens:weighted" && L12.weights ? [` It leaves out the quarter of the models with the worst record (at this horizon ${listOf(Object.entries(L12.weights).filter(([, w]) => w === 0).map(([m]) => DATA.models[m]?.short || m))}) and weights the rest by accuracy; the plain median of the 13 models is ${pct(L12.models["ens:median"])}.`] : []));
   const legend = $("#outlook-legend"); legend.replaceChildren(
     el("span", {}, Object.assign(el("i", { class: "key-line" }), { style: "color:var(--ink)" }), "Actual"),
@@ -1033,16 +1034,18 @@ function renderFindings() {
       const scored = won.filter(e => rel(e.code, "ens:combined") != null && rel(e.code, "ens:median") != null);
       if (!scored.length) return [];
       const c0 = scored[0].code;
-      const SIGNAL = { US: "pump prices", UK: "pump prices", EA: "pump prices", JP: "Tokyo's CPI" };
+      const SIGNAL = { US: "pump prices", UK: "pump prices", EA: "the German, French, Italian and Spanish flash estimates", JP: "Tokyo's CPI" };
       const describe = e => {
         const P = HEAD(e.code).parts || [], bits = [];
         if (P.includes("nowcast")) bits.push(`a nowcast of the month not yet published (from ${SIGNAL[e.code]})`);
         if (P.includes("bottom_up")) bits.push(`a bottom-up model of energy, food and core prices${e.code === "JP" ? ", fed by Tokyo's CPI, which is published four weeks before the national index" : ""}`);
         if (P.includes("nowcast+survey_anchor")) bits.push("models anchored on the professional forecasters' path");
-        return `In ${PLACE[e.code]} it ${bits.length > 1 ? "averages " : "is "}${listOf(bits)}.`;
+        const upTo = HEAD(e.code).upTo ? ` up to ${HEAD(e.code).upTo} months` : "";
+        return `In ${PLACE[e.code]}${upTo} it ${bits.length > 1 ? "averages " : "is "}${listOf(bits)}.`;
       };
       const text = `In ${listOf(won.map(e => PLACE[e.code]))}, the headline is now built on information the other models lack. ${won.map(describe).join(" ")} Twelve months ahead it scores ${listOf(scored.map(e => `${rel(e.code, "ens:combined").toFixed(2)} of the no-change error in ${PLACE[e.code]} against ${rel(e.code, "ens:median").toFixed(2)} for the median of all models`))}.` +
-        (kept.length ? ` In ${listOf(kept.map(e => PLACE[e.code]))} it did not pass the test in both halves of the backtest, so the headline there is the weighted combination of the main models.` : "");
+        (kept.filter(e => !HEAD(e.code).pending).length ? ` In ${listOf(kept.filter(e => !HEAD(e.code).pending).map(e => PLACE[e.code]))} it did not pass the test in both halves of the backtest, so the headline there is the weighted combination of the main models.` : "") +
+        kept.filter(e => HEAD(e.code).pending).map(e => ` In ${PLACE[e.code]} it passed at ${listOf(HEAD(e.code).pending.map(String))} months, fed by the ${e.code === "EA" ? "German, French, Italian and Spanish flash estimates" : "nowcast"}; until those are out for the month after the latest print, the headline there is the weighted combination.`).join("");
       return [card("Fresh information beats more models", `${rel(c0, "ens:combined").toFixed(2)} vs ${rel(c0, "ens:median").toFixed(2)}`, text)];
     })(),
     ...(DATA.surveys && DATA.surveys.length ? [(() => {
@@ -1279,8 +1282,8 @@ function renderRegimes() {
   const card = (title, big, text) => el("div", { class: "finding" }, el("h3", { text: title }), el("span", { class: "big", text: big }), el("p", { text }));
   const gain = v => `${v.toFixed(1)}%`;
   $("#regimes-findings").replaceChildren(
-    card("Leave out the worst, weight the rest", `${gain(F.recent)} smaller errors`, `Dropping the quarter of the models with the worst record and weighting the others by accuracy beats the plain median of the 13 models in ${F.wins} of ${F.cells} economy-horizon cells since 2000, and by ${gain(F.long)} since 1980 in ${listOf(F.longEconomies.map(k => PLACE[k]))}. The record that counts is the whole one: judged on the last five years the gain halves.`),
-    card("Shifting with the regime adds nothing", `${gain(F.regimeRecent)} vs ${gain(F.recent)}`, `Scoring each model on its record in months like the present one gains ${gain(F.regimeRecent)} since 2000 and ${gain(F.regimeLong)} since 1980, no better than ignoring the regime (${gain(F.recent)} and ${gain(F.long)}). High inflation persisted in the 1970s and reversed in 2022–23, so the same label has meant opposite things.`),
+    card("Leave out the worst, weight the rest", `${gain(F.recent)} smaller errors`, `Dropping the quarter of the models with the worst record and weighting the others by accuracy beats the plain median of the 13 models in ${F.wins} of ${F.cells} economy-horizon cells since 2000, and by ${gain(F.long)} since 1980 in ${listOf(F.longEconomies.map(k => PLACE[k]))}. The record that counts is the whole one. Since the 3- and 6-month models were fixed to forecast around the known base effect, the gain is at 12 and 24 months; at 3 and 6 months the two are level.`),
+    card("Shifting with the regime adds little", `${gain(F.regimeRecent)} vs ${gain(F.recent)}`, `Scoring each model on its record in months like the present one gains ${gain(F.regimeRecent)} since 2000 and ${gain(F.regimeLong)} since 1980, against ${gain(F.recent)} and ${gain(F.long)} ignoring the regime: less than the 1% margin set in advance for a more complex rule. High inflation persisted in the 1970s and reversed in 2022–23, so the same label has meant opposite things.`),
     card("Switching models costs accuracy", `${F.switch[0]}% to ${F.switch[1]}% worse`, `Moving to the single model with the best record, overall or in the current regime, loses to the median every time. That holds for all ${F.definitions} regime definitions tested: regimes read from inflation, and from monetary policy, oil, share prices and the VIX. Those forces are already inputs to every model, so choosing between models by them adds noise. Weights should move slowly, and every model keeps a say.`));
 
   const W = Object.fromEntries(H.map(h => [h, DATA.latest[c][h].weights || {}]));

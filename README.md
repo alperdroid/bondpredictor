@@ -496,14 +496,17 @@ Further results:
   models and the three benchmarks are scored on every forecast whose outcome
   is known at the forecast date; the quarter with the largest mean squared
   error is dropped and the others are weighted by the inverse of that error.
-  Against the median of the 13 models, RMSE is 2.2% lower over 2000-2026 (in
+  Against the median of the 13 models, RMSE was 2.2% lower over 2000-2026 (in
   15 of 16 economy-horizon cells) and 2.8% lower over 1980-2026 for the US,
   the UK and Japan, whose backtests were extended back to 1972 for this
-  (`results/inflation/history/`).  It is the headline in the UK and the euro
-  area and the yardstick for the US and Japanese headlines, which still pass
-  (Japan by 0.7%).  Judged on the last five years instead of the whole record,
-  the gain halves; a median without the worst quarter of the last five years,
-  the plan before the tests, gains nothing.
+  (`results/inflation/history/`).  After the base-effect fix below, which
+  improved the median as much as the weighted combination at 3 and 6 months,
+  the gain is 0.9% and 1.6%, all of it at 12 and 24 months; the rule still
+  passes.  It is the headline in the UK, Japan and, beyond 6 months, the euro
+  area, and the yardstick the other headlines have to beat.  Judged on the
+  last five years instead of the whole record, the gain shrinks to nearly
+  nothing; a median without the worst quarter of the last five years, the
+  plan before the tests, does no better than the median.
 * **Regimes are identified in real time, and the weights do not shift with
   them.**  Level thresholds, a hidden Markov model and a statistical jump
   model, the last two fitted on the four economies together, pick out the
@@ -530,6 +533,45 @@ Further results:
   gained 5% to 10%, which is why the idea looks right after the fact.  Oil,
   interest rates and share prices are already predictors in every model, so
   the information is used once inside the models.
+* **Short horizons: the models now forecast around the known base effect**
+  (29 November; `backtest.BASE_HORIZONS`).  Three months ahead, 9 of the 12
+  monthly changes in the target year-on-year rate are already published, and
+  the months that drop out of the 12-month window are known.  Trees and
+  kernel ridge represent that arithmetic poorly when they forecast the change
+  from today's rate.  At 3 and 6 months most ML models now forecast the
+  deviation from the mechanical base-effect path instead.  Each model was
+  given it at a horizon by a rule set before the slow models' results: lower
+  RMSE averaged over the four economies, over 2000-2026 and in each half.
+  Eleven of the 13 models take it at 3 months and nine at 6 (not the
+  adaptive lasso or subset regression; the factor model and the hemisphere
+  net at 3 months only).  The random forest improves from 0.83 to 0.73 of
+  the no-change error at 3 months in the US and from 0.89 to 0.73 in the
+  euro area.  The weighted combination of the main models improves from
+  0.728 to 0.701 at 3 months and from 0.779 to 0.755 at 6 (averages over the
+  four economies, gains in both halves); 12 and 24 months are unchanged.
+  The pilot's six fast models were rerun the same way, and the US
+  combination improves from 0.596 to 0.582 at 3 months and from 0.748 to
+  0.729 at 6.
+* **Euro area: a nowcast from the national flash estimates.**  Germany,
+  France, Italy and Spain publish flash estimates of their HICPs at the end of
+  the month they refer to, a few days before Eurostat's euro-area flash and
+  two and a half weeks before the final figures that the models wait for.
+  Weighted together they predict the next euro-area print with 0.17 to 0.19
+  of the no-change error (the Tokyo CPI manages 0.4 to 0.6 for Japan).  Fed
+  to the pilot's models in place of pump prices, they pass a per-horizon
+  rule fixed before the rerun (better than the same models without them and
+  than the headline they replace, over the full sample and in each half): at
+  3 months the three-way combination (0.70 of the no-change error, against
+  0.75 for the weighted combination) and at 6 months the nowcast models
+  (0.73 against 0.80).  In the backtest the national finals stand in for the
+  flashes.  Live, the flash rates are entered in
+  `data/manual/ea_flash.csv`; without them the euro-area headline stays the
+  weighted combination (as in the table below: the November flashes are due
+  on 30 November to 2 December).
+* **Japan's bottom-up headline no longer passes.**  Against the improved
+  weighted combination it is level on average over the four horizons
+  (better at 3 and 12 months, worse at 6 and 24), so by the rule Japan's
+  headline is the weighted combination.
 * **The UK target is the CPI.**  Until 27 November the UK series was the
   OECD's all-items index for the UK, which is CPIH (the CPI plus owner
   occupiers' housing costs and council tax; up to 1.3 pp away from the CPI in
@@ -631,17 +673,16 @@ What it says:
   quantiles are the best calibrated, BART's posterior covers only ~30%.
 
 Latest forecasts, 29 November 2026, data to October (headline / TimesFM 3 +
-covariates; the headline is the combined forecast for the US and Japan and
-the weighted combination of the 13 tier-1 country models and three benchmarks
-for the UK and the euro area, whose medians were 3.8 / 4.0 / 3.0 and
-4.1 / 3.2 / 2.5):
+covariates; the headline is the combined forecast for the US and the weighted
+combination of the 13 tier-1 country models and three benchmarks elsewhere,
+until the euro-area flash estimates for November are entered):
 
 | | Latest y/y | 3 months | 12 months | 24 months |
 |---|---|---|---|---|
 | US (Oct 2026) | 3.9% | 3.5 / 3.7 (Jan 2027) | 2.1 / 3.1 (Oct 2027) | 2.5 / 2.9 (Oct 2028) |
 | UK (Oct 2026) | 3.6% | 3.9 / 3.8 (Jan 2027) | 3.8 / 3.7 (Oct 2027) | 3.2 / 3.3 (Oct 2028) |
-| Japan (Oct 2026) | 2.4% | 3.1 / 2.6 (Jan 2027) | 3.2 / 2.5 (Oct 2027) | 2.2 / 2.0 (Oct 2028) |
-| Euro area (Oct 2026) | 4.0% | 4.2 / 3.9 (Jan 2027) | 3.2 / 3.4 (Oct 2027) | 2.7 / 2.8 (Oct 2028) |
+| Japan (Oct 2026) | 2.4% | 2.7 / 2.6 (Jan 2027) | 2.4 / 2.5 (Oct 2027) | 2.5 / 2.0 (Oct 2028) |
+| Euro area (Oct 2026) | 4.0% | 4.3 / 3.9 (Jan 2027) | 3.2 / 3.4 (Oct 2027) | 2.7 / 2.8 (Oct 2028) |
 
 The typical 12-month error is 1.2–1.8 pp, and TimesFM's 80% bands at 12
 months are about ±1.5 pp, so treat these as central scenarios.
