@@ -98,6 +98,10 @@ def cmd_backtest(args):
         from dataclasses import replace
 
         specs = [replace(s, anchor_horizons=()) for s in specs]
+    if args.base_offset is not None:  # forecast relative to the base-effect path at these horizons (benchmarks excepted)
+        from dataclasses import replace
+
+        specs = [s if s.name in ("rw", "ucsv", "ar") else replace(s, base_horizons=tuple(args.base_offset)) for s in specs]
     jobs = _jobs(frames, specs, args.countries, args.horizons, {**kw, "explain": True})
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -591,6 +595,8 @@ def build_parser():
     t.add_argument("--no-panel", action="store_true")
     t.add_argument("--panel-only", action="store_true", help="run only the pooled models (needs all four economies)")
     t.add_argument("--no-anchor", action="store_true", help="forecast every horizon relative to headline (no core anchor)")
+    t.add_argument("--base-offset", nargs="*", type=int, default=None,
+                   help="at these horizons the ML models forecast the deviation from the base-effect path (none given: none)")
     t.add_argument("--out", default="output/inflation")
     t.set_defaults(func=cmd_backtest)
 

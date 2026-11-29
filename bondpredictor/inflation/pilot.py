@@ -377,7 +377,7 @@ def run_pilot(store: dict, dl: Downloader, codes, horizons=HORIZONS, models=PILO
     """
     from .backtest import model_zoo, run_jobs
 
-    specs = {s.name: s for s in model_zoo(1)}
+    specs = {s.name: replace(s, base_horizons=()) for s in model_zoo(1)}  # as in the pilot backtests
     frames, jobs, comps = {}, [], {}
     span = dict(start=start) if end is None else dict(start=start, end=end)
     for c in codes:

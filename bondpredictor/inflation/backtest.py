@@ -57,6 +57,7 @@ class Spec:
     tier: int = 1  # 1 = econometric ML and benchmarks, 2 = generic deep learning
     offset: str | None = None  # forecast the target minus this predictor (e.g. "mech"; "-name" subtracts minus it), then add it back
     anchor_horizons: tuple[int, ...] = ()  # at these horizons, unless ``offset`` is set, use the frame's anchor_h{h}
+    base_horizons: tuple[int, ...] = ()  # at these horizons forecast the deviation from the mechanical base-effect path
 
 
 def design(frame: pd.DataFrame, groups: dict[str, str], h: int):
@@ -104,6 +105,24 @@ def fit_at(Xv: np.ndarray, names: list[str], g: dict[str, str], y: np.ndarray, p
     return model, cols, len(train)
 
 
+def target_offset(spec: Spec, X: pd.DataFrame, frame: pd.DataFrame, h: int) -> np.ndarray:
+    """The part of the change in inflation a model does not forecast: it forecasts the target minus this.
+
+    ``spec.offset`` names a column (``-name``: minus it).  Otherwise, at ``spec.base_horizons`` the
+    mechanical base-effect path ``mech`` (the change in the y/y rate if the next ``h`` months ran at
+    the last six months' pace, given the months that leave the 12-month window), and at
+    ``spec.anchor_horizons`` the move of headline towards core.  Zero elsewhere.
+    """
+    if spec.offset:
+        sign, col = (-1.0, spec.offset[1:]) if spec.offset.startswith("-") else (1.0, spec.offset)
+        return sign * (X[col] if col in X.columns else frame[col]).to_numpy(dtype=float)  # may be a non-feature column
+    if h in spec.base_horizons and "mech" in X.columns:
+        return X["mech"].to_numpy(dtype=float)
+    if h in spec.anchor_horizons and f"anchor_h{h}" in frame:
+        return frame[f"anchor_h{h}"].to_numpy(dtype=float)
+    return np.zeros(len(X))
+
+
 def run_backtest(frame: pd.DataFrame, groups: dict[str, str], h: int, spec: Spec, start: str = "2000-01",
                  end: str | None = None, min_train: int = 120, min_hist: int = 60,
                  explain: bool = False) -> pd.DataFrame:
@@ -112,13 +131,7 @@ def run_backtest(frame: pd.DataFrame, groups: dict[str, str], h: int, spec: Spec
     if spec.features is not None:
         X = X[[c for c in spec.features if c in X]]
     y = (tgt - pi).to_numpy()
-    if spec.offset:
-        sign, col = (-1.0, spec.offset[1:]) if spec.offset.startswith("-") else (1.0, spec.offset)
-        off = sign * (X[col] if col in X.columns else frame[col]).to_numpy(dtype=float)  # may be a non-feature column
-    elif h in spec.anchor_horizons and f"anchor_h{h}" in frame:
-        off = frame[f"anchor_h{h}"].to_numpy(dtype=float)
-    else:
-        off = np.zeros(len(X))
+    off = target_offset(spec, X, frame, h)
     y = y - off
     idx = frame.index
     first = idx.searchsorted(pd.Period(start, "M"))

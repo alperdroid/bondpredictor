@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from .backtest import design, fit_at, model_zoo
+from .backtest import design, fit_at, model_zoo, target_offset
 
 ECONOMIES = ("US", "UK", "JP", "EA")
 # The ensemble's members: every tier-1 country model except the benchmarks.
@@ -135,8 +135,7 @@ def model_responses(frame: pd.DataFrame, groups: dict[str, str], economy: str, h
     Xv = X.to_numpy(dtype=float)
     piv = pi.to_numpy(dtype=float)
     y = (tgt - pi).to_numpy()
-    anchored = h in getattr(spec, "anchor_horizons", ()) and f"anchor_h{h}" in frame
-    off = frame[f"anchor_h{h}"].to_numpy(dtype=float) if anchored else np.zeros(len(y))
+    off = target_offset(spec, X, frame, h)
     y = y - off
     k = int(np.flatnonzero(np.isfinite(piv))[-1])
     t0 = max(frame.index.searchsorted(pd.Period(spec.train_start, "M")), 0)
