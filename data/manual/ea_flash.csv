@@ -1,0 +1,4 @@
+# Flash estimates of national HICP inflation (year on year, %), as published at the end of the month by
+# Destatis (DE), INSEE (FR), Istat (IT) and INE (ES).  Enter the four for the month after the latest
+# euro-area final figure; the euro-area nowcast uses them until Eurostat publishes the final figures.
+month,country,yoy

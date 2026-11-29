@@ -233,3 +233,41 @@ def test_anchor_uses_a_prior_before_its_weight_can_be_estimated_and_zero_without
     b = anchor_column(no_core, 24)
     rows = no_core.index[:150][no_core["pi"].iloc[:150].notna()]
     assert (b[rows] == 0.0).all()
+
+
+def test_base_effect_offset_applies_at_its_horizons_only():
+    from dataclasses import replace
+
+    from bondpredictor.inflation.backtest import design, target_offset
+
+    frame, groups = build_frame(_synthetic(), "US")
+    spec = Spec("rf", "rf", refit_every=12, train_start="1985-01", anchor_horizons=(24,), base_horizons=(3,))
+    X3, _, pi, _ = design(frame, groups, 3)
+    assert np.allclose(target_offset(spec, X3, frame, 3), X3["mech"].to_numpy(), equal_nan=True)
+    X6 = design(frame, groups, 6)[0]
+    assert (target_offset(spec, X6, frame, 6) == 0).all()  # not one of its horizons
+    X24 = design(frame, groups, 24)[0]
+    assert np.allclose(target_offset(spec, X24, frame, 24), frame["anchor_h24"].to_numpy(), equal_nan=True)
+    assert np.allclose(target_offset(replace(spec, offset="mech"), X6, frame, 6), X6["mech"].to_numpy(), equal_nan=True)
+    kw = dict(start="2012-01", end="2012-06", min_train=60, min_hist=24)
+    ridge = Spec("ridge", "ridge", refit_every=1, train_start="1985-01")
+    a = run_backtest(frame, groups, 3, replace(ridge, base_horizons=(3,)), **kw)
+    b = run_backtest(frame, groups, 3, ridge, **kw)
+    c = run_backtest(frame, groups, 3, replace(ridge, offset="mech"), **kw)
+    assert len(a) == len(b) and not np.allclose(a["forecast"], b["forecast"]) and np.allclose(a["forecast"], c["forecast"])
+    assert np.allclose(a["rw"], b["rw"])
+
+
+def test_live_and_scenario_fits_use_the_same_offset_as_the_backtest():
+    from dataclasses import replace
+
+    from bondpredictor.inflation.scenario import model_responses
+
+    frame, groups = build_frame(_synthetic(), "US")
+    spec = Spec("ridge", "ridge", refit_every=1, train_start="1985-01")
+    k = frame.index[np.flatnonzero(frame["pi"].notna())[-1]]
+    kw = dict(start=str(k), end=str(k), min_train=60, min_hist=24)
+    for s in (spec, replace(spec, base_horizons=(3,))):
+        bt = run_backtest(frame, groups, 3, s, **kw)
+        sc = model_responses(frame, groups, "US", 3, s, min_train=60, min_hist=24)
+        assert sc["base"] == pytest.approx(float(bt["forecast"].iloc[-1]))
