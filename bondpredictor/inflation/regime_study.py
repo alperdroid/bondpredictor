@@ -395,7 +395,7 @@ def _driver_answer(study: dict) -> list[str]:
             f"definitions were tested (inflation rising or falling, policy tightening or easing, the two crossed, oil, share "
             f"prices, the VIX, and regime models fed with all of them).  Using the best model of the current regime is "
             f"{100 * (lo - 1):.0f}% to {100 * (hi - 1):.0f}% worse than the median for every one of them.  Weighting the models by "
-            f"their record in the current regime " + (f"beats the adopted rule in both samples for {_list(DRIVER_LABELS[k].lower() for k in both)} only, by a few tenths of a percent." if both
+            f"their record in the current regime " + (f"beats the adopted rule in both samples for {_list(_driver_prose(k) for k in both)} only, by a few tenths of a percent." if both
                                                        else "beats the adopted rule in both samples for none of them.")
             + "  The models already have oil, interest rates and share prices among their predictors, and the tree models "
             "already split on them, so a second layer of regimes on top has little left to add (section 5)."]
@@ -810,6 +810,17 @@ DRIVER_LABELS = {
     "macro jump 4": "Jump model, six inputs, four states", "macro hmm": "Hidden Markov model, six macro-financial inputs",
     "macro jump vix": "Jump model, seven inputs with the VIX",
 }
+# The same in running text (no commas, so the names can be listed).
+DRIVER_PROSE = {"vix": "the VIX", "macro jump": "the jump model on six macro-financial inputs",
+                "macro jump 4": "the four-state jump model on six inputs",
+                "macro hmm": "the hidden Markov model on six macro-financial inputs",
+                "macro jump vix": "the jump model on seven inputs with the VIX"}
+
+
+def _driver_prose(k: str) -> str:
+    return DRIVER_PROSE.get(k, DRIVER_LABELS[k].lower())
+
+
 DRIVER_STATES = {
     "direction": ("Falling", "Steady", "Rising"), "policy": ("Easing", "On hold", "Tightening"),
     "oil": ("Lowest third", "Middle third", "Highest third"), "stocks": ("Lowest third", "Middle third", "Highest third"),

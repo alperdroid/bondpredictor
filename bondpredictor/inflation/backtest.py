@@ -58,7 +58,7 @@ class Spec:
     offset: str | None = None  # forecast the target minus this predictor (e.g. "mech"; "-name" subtracts minus it), then add it back
     anchor_horizons: tuple[int, ...] = ()  # at these horizons, unless ``offset`` is set, use the frame's anchor_h{h}
     base_horizons: tuple[int, ...] = ()  # at these horizons forecast the deviation from the mechanical base-effect path
-    cap: bool = False  # also net out announced energy price changes (the frame's cap_h{h}, UK)
+    cap_horizons: tuple[int, ...] = ()  # at these horizons also net out announced energy price changes (cap_h{h}, UK)
 
 
 def design(frame: pd.DataFrame, groups: dict[str, str], h: int):
@@ -112,8 +112,8 @@ def target_offset(spec: Spec, X: pd.DataFrame, frame: pd.DataFrame, h: int) -> n
     ``spec.offset`` names a column (``-name``: minus it).  Otherwise, at ``spec.base_horizons`` the
     mechanical base-effect path ``mech`` (the change in the y/y rate if the next ``h`` months ran at
     the last six months' pace, given the months that leave the 12-month window), and at
-    ``spec.anchor_horizons`` the move of headline towards core.  Zero elsewhere.  With ``spec.cap``, plus
-    the contribution of announced energy price changes not yet in the CPI (``cap_h{h}``, see caps.py).
+    ``spec.anchor_horizons`` the move of headline towards core.  Zero elsewhere.  At ``spec.cap_horizons``,
+    plus the contribution of announced energy price changes not yet in the CPI (``cap_h{h}``, see caps.py).
     """
     if spec.offset:
         sign, col = (-1.0, spec.offset[1:]) if spec.offset.startswith("-") else (1.0, spec.offset)
@@ -124,7 +124,7 @@ def target_offset(spec: Spec, X: pd.DataFrame, frame: pd.DataFrame, h: int) -> n
         off = frame[f"anchor_h{h}"].to_numpy(dtype=float)
     else:
         off = np.zeros(len(X))
-    if spec.cap and f"cap_h{h}" in frame:
+    if h in spec.cap_horizons and f"cap_h{h}" in frame:
         off = off + np.nan_to_num(frame[f"cap_h{h}"].to_numpy(dtype=float))
     return off
 
@@ -203,8 +203,11 @@ BASE_HORIZONS: dict[str, tuple[int, ...]] = {
 }
 
 
-# Models that net announced energy price changes (the UK price cap, caps.py) out of their target.
-CAP_MODELS: tuple[str, ...] = ()
+# Horizons at which the ML models net announced energy price changes (the UK price cap, caps.py) out of their
+# target.  The rule set before the backtest (lower RMSE of the UK weighted combination at 3 and 6 months, over
+# target months 2019-2026 and in each half) passed at 3 months and failed at 6 (worse in 2023-26, from the
+# cap and guarantee announcements of 2022-23 that were overturned), so 3 months only; see docs/inflation_caps.md.
+CAP_HORIZONS: tuple[int, ...] = (3,)
 
 
 def model_zoo(tier: int = 1) -> list[Spec]:
@@ -229,7 +232,8 @@ def model_zoo(tier: int = 1) -> list[Spec]:
     ]
     # The ML models forecast two years ahead relative to headline moved towards core; benchmarks stay as they are.
     specs = [s if s.name in ("rw", "ucsv", "ar") else replace(s, anchor_horizons=ANCHOR_HORIZONS) for s in specs]
-    specs = [replace(s, base_horizons=BASE_HORIZONS.get(s.name, ()), cap=s.name in CAP_MODELS) for s in specs]
+    specs = [replace(s, base_horizons=BASE_HORIZONS.get(s.name, ()),
+                     cap_horizons=() if s.name in ("rw", "ucsv", "ar") else CAP_HORIZONS) for s in specs]
     return [s for s in specs if s.tier <= tier]
 
 

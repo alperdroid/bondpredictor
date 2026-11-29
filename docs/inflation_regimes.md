@@ -6,13 +6,13 @@ Two questions were put to the backtests.  Should the models with the worst recor
 
 ## Answers
 
-* **The worst models are now left out, and the rest are weighted by accuracy.**  Of the 13 models fitted per economy and the three benchmarks (no change, the UCSV trend, an autoregression), the quarter with the largest mean squared error over every error known at the forecast date is dropped; the others get weights proportional to the inverse of that error.  Against the plain median of the 13 models, the rule until now, RMSE is 0.9% lower over 2000–2026 (lower in 12 of 16 economy-horizon cells and in both halves) and 1.6% lower over 1980–2026 (the US, the UK and Japan).  Since the base-effect fix of the 3- and 6-month models (below) the gain is at 12 and 24 months; at 3 and 6 months the rule and the median are level.  This is the headline in the UK and Japan, and in the euro area beyond 6 months; the US headline, and the euro area's at 3 and 6 months, beat it with information the models lack (`docs/inflation_pilot.md`).
-* **Nothing is gained by forgetting.**  Since 2000, judged on the whole record the rule gains 0.9%; judged on the last 5 years it gains 0.1%.  Since 1980 the two gain 1.6% and 1.6%.  The plan made before the tests, a median without the worst quarter of the last 5 years, is 0.4% worse; adding the benchmarks to the median is 0.1% worse.  Of the rules built to adapt quickly, the better of exponential weights and fixed share is 0.6% worse.
+* **The worst models are now left out, and the rest are weighted by accuracy.**  Of the 13 models fitted per economy and the three benchmarks (no change, the UCSV trend, an autoregression), the quarter with the largest mean squared error over every error known at the forecast date is dropped; the others get weights proportional to the inverse of that error.  Against the plain median of the 13 models, the rule until now, RMSE is 1.1% lower over 2000–2026 (lower in 12 of 16 economy-horizon cells and in both halves) and 1.7% lower over 1980–2026 (the US, the UK and Japan).  Since the base-effect fix of the 3- and 6-month models (below) the gain is at 12 and 24 months; at 3 and 6 months the rule and the median are level.  This is the headline in the UK and Japan, and in the euro area beyond 6 months; the US headline, and the euro area's at 3 and 6 months, beat it with information the models lack (`docs/inflation_pilot.md`).
+* **Nothing is gained by forgetting.**  Since 2000, judged on the whole record the rule gains 1.1%; judged on the last 5 years it gains 0.1%.  Since 1980 the two gain 1.7% and 1.6%.  The plan made before the tests, a median without the worst quarter of the last 5 years, is 0.4% worse; adding the benchmarks to the median is level.  Of the rules built to adapt quickly, the better of exponential weights and fixed share is 0.5% worse.
 * **Regimes are real, and they are identified cleanly.**  Three real-time methods (level thresholds, a hidden Markov model, a statistical jump model), fitted on the four economies together, pick out the 1970s, the disinflations and 2021–23.  The accuracy of models against benchmarks differs a lot between regimes.
-* **Shifting the weights with the regime adds little.**  Scoring each model on its record in months like the present one gives 1.0% at best over 2000–2026, against 0.9% for the same rule without regimes; over 1980–2026 it is 2.0% against 1.6%.  With level thresholds the regime version is now ahead in both samples, by 0.1 and 0.4 points, less than the 1% margin set before the tests for preferring a more complex rule.  Three reasons it cannot do more: the same regime label has meant opposite things (high inflation persisted in the 1970s and reversed in 2022–23); high-inflation episodes are few; and a forecast's error is known only when its target month is published, 3 to 24 months later.
-* **Regimes built from monetary policy, oil, the stock market and the VIX do no better.**  A further 10 definitions were tested (inflation rising or falling, policy tightening or easing, the two crossed, oil, share prices, the VIX, and regime models fed with all of them).  Using the best model of the current regime is 3% to 10% worse than the median for every one of them.  Weighting the models by their record in the current regime beats the adopted rule in both samples for inflation direction only, by a few tenths of a percent.  The models already have oil, interest rates and share prices among their predictors, and the tree models already split on them, so a second layer of regimes on top has little left to add (section 5).
+* **Shifting the weights with the regime adds little.**  Scoring each model on its record in months like the present one gives 1.1% at best over 2000–2026, against 1.1% for the same rule without regimes; over 1980–2026 it is 2.1% against 1.7%.  With level thresholds the regime version is now ahead in both samples, by 0.1 and 0.4 points, less than the 1% margin set before the tests for preferring a more complex rule.  Three reasons it cannot do more: the same regime label has meant opposite things (high inflation persisted in the 1970s and reversed in 2022–23); high-inflation episodes are few; and a forecast's error is known only when its target month is published, 3 to 24 months later.
+* **Regimes built from monetary policy, oil, the stock market and the VIX do no better.**  A further 10 definitions were tested (inflation rising or falling, policy tightening or easing, the two crossed, oil, share prices, the VIX, and regime models fed with all of them).  Using the best model of the current regime is 3% to 10% worse than the median for every one of them.  Weighting the models by their record in the current regime beats the adopted rule in both samples for inflation direction and the jump model on seven inputs with the VIX only, by a few tenths of a percent.  The models already have oil, interest rates and share prices among their predictors, and the tree models already split on them, so a second layer of regimes on top has little left to add (section 5).
 * **Switching is the wrong way to shift.**  Moving to the single model with the best record costs 5% to 10% of accuracy, with or without regimes.  The method that works is gradual: all models keep a say, weights move slowly with the whole record, and the benchmarks sit in the pool so that weight can drift towards them when the models stop adding value (24 months ahead a benchmark has the largest weight in the US, the UK and Japan today).
-* **What regimes are good for is the size of the error, not the choice of model.**  Since 1980, errors made in the high state have been 1.8 to 2.8 times those made in the calm state (last section).
+* **What regimes are good for is the size of the error, not the choice of model.**  Since 1980, errors made in the high state have been 1.9 to 2.8 times those made in the calm state (last section).
 
 The gains are small because the models share their information: their errors are 0.74 to 0.90 correlated (0.84 on average), and even weights chosen with hindsight would beat the median by only about a tenth (section 4).  Fresh information moved accuracy far more (`docs/inflation_pilot.md`).
 
@@ -32,27 +32,27 @@ RMSE relative to the median of the 13 models, averaged over the cells (below 1 i
 | combination | 2000–2026 | cells better | to 2012 | 2013 on | p-value | 1980–2026 | cells better | p-value |
 |---|---|---|---|---|---|---|---|---|
 | Median of the 13 models (the rule until now) | 1.000 |  | 1.000 | 1.000 |  | 1.000 |  |  |
-| Median, benchmarks added to the pool | 1.001 | 7 of 16 | 0.984 | 1.006 | 0.453 | 0.989 | 7 of 12 | 0.026 |
-| Trimmed median (5-year record) | 1.004 | 6 of 16 | 0.988 | 1.009 | 0.668 | 0.991 | 7 of 12 | 0.066 |
-| Trimmed median (whole record) | 1.000 | 10 of 16 | 0.986 | 1.006 | 0.372 | 0.994 | 6 of 12 | 0.129 |
-| Trimmed median, drop 50% (whole record) | 1.005 | 7 of 16 | 0.992 | 1.011 | 0.742 | 0.988 | 8 of 12 | 0.038 |
-| Confidence-set median | 1.003 | 5 of 16 | 0.982 | 1.008 | 0.601 | 0.992 | 6 of 12 | 0.051 |
-| Mean | 0.991 | 11 of 16 | 0.977 | 0.999 | 0.021 | 0.986 | 10 of 12 | 0.002 |
-| Accuracy weights (5-year record) | 0.993 | 13 of 16 | 0.978 | 1.001 | 0.083 | 0.981 | 10 of 12 | 0.019 |
-| Accuracy weights (whole record) | 0.990 | 11 of 16 | 0.977 | 0.998 | 0.008 | 0.981 | 9 of 12 | 0.008 |
-| Weighted, worst quarter out (5-year record) | 0.999 | 7 of 16 | 0.988 | 1.005 | 0.393 | 0.984 | 7 of 12 | 0.054 |
-| Weighted, worst quarter out (10-year record) | 0.996 | 8 of 16 | 0.991 | 1.001 | 0.168 | 0.983 | 8 of 12 | 0.041 |
-| **Weighted, worst quarter out (whole record): adopted** | 0.991 | 12 of 16 | 0.985 | 0.995 | 0.007 | 0.984 | 8 of 12 | 0.029 |
-| Weighted, worst half out (whole record) | 0.999 | 8 of 16 | 0.997 | 1.004 | 0.238 | 0.977 | 9 of 12 | 0.021 |
-| Weighted median (whole record) | 1.001 | 7 of 16 | 0.980 | 1.007 | 0.403 | 0.988 | 7 of 12 | 0.036 |
-| Discounted accuracy weights | 0.994 | 9 of 16 | 0.978 | 1.002 | 0.127 | 0.979 | 10 of 12 | 0.037 |
-| Exponential weights | 1.006 | 4 of 16 | 1.026 | 1.008 | 0.680 | 1.003 | 4 of 12 | 0.442 |
-| Fixed share | 1.006 | 9 of 16 | 1.005 | 1.011 | 0.713 | 0.985 | 7 of 12 | 0.177 |
-| Stacking | 1.013 | 5 of 16 | 0.998 | 1.025 | 0.869 | 1.003 | 5 of 12 | 0.474 |
-| Best single model (5-year record) | 1.098 | 1 of 16 | 1.094 | 1.107 | 1.000 | 1.103 | 1 of 12 | 0.997 |
-| Best single model (whole record) | 1.071 | 1 of 16 | 1.058 | 1.081 | 0.999 | 1.070 | 1 of 12 | 0.903 |
+| Median, benchmarks added to the pool | 1.000 | 8 of 16 | 0.984 | 1.005 | 0.412 | 0.989 | 7 of 12 | 0.024 |
+| Trimmed median (5-year record) | 1.004 | 5 of 16 | 0.988 | 1.010 | 0.678 | 0.991 | 6 of 12 | 0.067 |
+| Trimmed median (whole record) | 1.000 | 10 of 16 | 0.986 | 1.006 | 0.375 | 0.994 | 6 of 12 | 0.129 |
+| Trimmed median, drop 50% (whole record) | 1.006 | 6 of 16 | 0.992 | 1.012 | 0.760 | 0.988 | 8 of 12 | 0.039 |
+| Confidence-set median | 1.002 | 6 of 16 | 0.982 | 1.008 | 0.598 | 0.992 | 6 of 12 | 0.050 |
+| Mean | 0.989 | 12 of 16 | 0.977 | 0.995 | 0.012 | 0.984 | 10 of 12 | 0.002 |
+| Accuracy weights (5-year record) | 0.992 | 13 of 16 | 0.978 | 0.999 | 0.066 | 0.981 | 10 of 12 | 0.018 |
+| Accuracy weights (whole record) | 0.988 | 12 of 16 | 0.977 | 0.994 | 0.006 | 0.980 | 9 of 12 | 0.007 |
+| Weighted, worst quarter out (5-year record) | 0.999 | 7 of 16 | 0.988 | 1.005 | 0.394 | 0.984 | 7 of 12 | 0.054 |
+| Weighted, worst quarter out (10-year record) | 0.996 | 8 of 16 | 0.991 | 1.001 | 0.173 | 0.983 | 8 of 12 | 0.042 |
+| **Weighted, worst quarter out (whole record): adopted** | 0.989 | 12 of 16 | 0.985 | 0.993 | 0.009 | 0.983 | 8 of 12 | 0.027 |
+| Weighted, worst half out (whole record) | 0.999 | 8 of 16 | 0.997 | 1.004 | 0.258 | 0.977 | 9 of 12 | 0.021 |
+| Weighted median (whole record) | 1.000 | 8 of 16 | 0.980 | 1.007 | 0.390 | 0.988 | 7 of 12 | 0.035 |
+| Discounted accuracy weights | 0.994 | 9 of 16 | 0.978 | 1.001 | 0.109 | 0.978 | 10 of 12 | 0.036 |
+| Exponential weights | 1.006 | 3 of 16 | 1.026 | 1.008 | 0.684 | 1.003 | 4 of 12 | 0.442 |
+| Fixed share | 1.005 | 9 of 16 | 1.005 | 1.009 | 0.675 | 0.984 | 7 of 12 | 0.173 |
+| Stacking | 1.014 | 5 of 16 | 0.998 | 1.026 | 0.873 | 1.003 | 5 of 12 | 0.475 |
+| Best single model (5-year record) | 1.097 | 1 of 16 | 1.094 | 1.105 | 1.000 | 1.103 | 1 of 12 | 0.997 |
+| Best single model (whole record) | 1.072 | 1 of 16 | 1.058 | 1.082 | 0.999 | 1.071 | 1 of 12 | 0.903 |
 
-* Leaving out the worst quarter now matters little.  Judged on the whole record, it takes the median from 1.001 to 1.000 and the accuracy weights from 0.990 to 0.991.  Moving from the median to weights is worth 1.1%.  Before the base-effect fix of 29 November, leaving out the worst quarter mattered more: the tree models it dropped at 3 and 6 months are now among the better ones there.
+* Leaving out the worst quarter now matters little.  Judged on the whole record, it takes the median from 1.000 to 1.000 and the accuracy weights from 0.988 to 0.989.  Moving from the median to weights is worth 1.2%.  Before the base-effect fix of 29 November, leaving out the worst quarter mattered more: the tree models it dropped at 3 and 6 months are now among the better ones there.
 * The confidence-set median lets a test decide how many models to drop (Hansen, Lunde and Nason).  With ten years of errors the test drops 1.6 of the 16 on average, so it stays close to the median.
 * Stacking and the exponential-weight rules fit recent errors closely and pay for it out of sample.
 * Dropping half instead of a quarter is better since 1980 and worse since 2000; the quarter was the share set before the tests and is kept.
@@ -62,12 +62,12 @@ The adopted rule by economy and horizon, 2000–2026, RMSE relative to the media
 | economy | 3 months | 6 months | 12 months | 24 months |
 |---|---|---|---|---|
 | United States | 1.015 | 0.994 | 0.997 | 0.989 |
-| United Kingdom | 1.000 | 0.994 | 0.977 | 0.990 |
+| United Kingdom | 0.982 | 0.994 | 0.977 | 0.990 |
 | Japan | 0.990 | 1.007 | 0.998 | 0.922 |
 | Euro area | 1.003 | 1.019 | 0.987 | 0.967 |
-| Average | 1.002 | 1.003 | 0.990 | 0.967 |
+| Average | 0.998 | 1.003 | 0.990 | 0.967 |
 
-Other pools.  Without the benchmarks the same rule gives 0.994 (11 of 16 cells).  With the five pooled models added it gives 1.003 against the median of all 18 (7 of 16).
+Other pools.  Without the benchmarks the same rule gives 0.994 (11 of 16 cells).  With the five pooled models added it gives 1.004 against the median of all 18 (7 of 16).
 
 ## 2. Identifying the regime in real time
 
@@ -133,10 +133,10 @@ RMSE relative to no change by state of the hidden Markov model at the forecast d
 
 | group | 3m, calm | 3m, elevated | 3m, high | 12m, calm | 12m, elevated | 12m, high | 24m, calm | 24m, elevated | 24m, high |
 |---|---|---|---|---|---|---|---|---|---|
-| Linear | 0.76 | 0.77 | 0.50 | 0.97 | 0.95 | 1.02 | 1.04 | 1.23 | 0.73 |
-| Trees | 0.81 | 0.82 | 0.56 | 1.04 | 1.04 | 1.05 | 1.14 | 1.54 | 0.74 |
-| Kernel and nets | 0.76 | 0.76 | 0.44 | 0.98 | 0.91 | 0.78 | 1.09 | 1.15 | 0.69 |
-| All 13 models (median) | 0.75 | 0.74 | 0.44 | 0.96 | 0.93 | 0.91 | 1.05 | 1.24 | 0.73 |
+| Linear | 0.75 | 0.74 | 0.56 | 0.97 | 0.95 | 1.02 | 1.04 | 1.23 | 0.73 |
+| Trees | 0.80 | 0.79 | 0.61 | 1.04 | 1.04 | 1.05 | 1.14 | 1.54 | 0.74 |
+| Kernel and nets | 0.75 | 0.74 | 0.49 | 0.98 | 0.91 | 0.78 | 1.09 | 1.15 | 0.69 |
+| All 13 models (median) | 0.74 | 0.72 | 0.50 | 0.96 | 0.93 | 0.91 | 1.05 | 1.24 | 0.73 |
 | Trend benchmark (UCSV) | 0.85 | 0.83 | 0.55 | 0.99 | 1.01 | 0.83 | 0.95 | 0.96 | 0.83 |
 | Autoregression | 0.85 | 0.83 | 0.67 | 1.09 | 1.11 | 0.77 | 1.14 | 1.27 | 0.82 |
 | months | 1258 | 374 | 46 | 1231 | 374 | 46 | 1200 | 369 | 46 |
@@ -145,17 +145,17 @@ RMSE relative to no change by state of the hidden Markov model at the forecast d
 
 | group | 3m, calm | 3m, elevated | 3m, high | 12m, calm | 12m, elevated | 12m, high | 24m, calm | 24m, elevated | 24m, high |
 |---|---|---|---|---|---|---|---|---|---|
-| Linear | 0.75 | 0.68 |  | 0.94 | 0.87 |  | 0.95 | 0.67 |  |
-| Trees | 0.79 | 0.70 |  | 0.96 | 0.89 |  | 0.93 | 0.69 |  |
-| Kernel and nets | 0.75 | 0.70 |  | 0.93 | 0.86 |  | 0.97 | 0.76 |  |
-| All 13 models (median) | 0.74 | 0.68 |  | 0.92 | 0.83 |  | 0.94 | 0.66 |  |
+| Linear | 0.74 | 0.63 |  | 0.94 | 0.87 |  | 0.95 | 0.67 |  |
+| Trees | 0.78 | 0.64 |  | 0.96 | 0.89 |  | 0.93 | 0.69 |  |
+| Kernel and nets | 0.75 | 0.65 |  | 0.93 | 0.86 |  | 0.97 | 0.76 |  |
+| All 13 models (median) | 0.73 | 0.62 |  | 0.92 | 0.83 |  | 0.94 | 0.66 |  |
 | Trend benchmark (UCSV) | 0.83 | 0.79 |  | 0.94 | 0.94 |  | 0.92 | 0.70 |  |
 | Autoregression | 0.84 | 0.78 |  | 0.99 | 0.91 |  | 0.95 | 0.75 |  |
 | months | 985 | 213 | 23 | 982 | 213 | 23 | 927 | 208 | 23 |
 
 * Twenty-four months ahead, in the long sample, the models lose to the trend benchmark in the calm and elevated states and beat it in the high state.  Since 2000 the two are level in the calm state and the models are ahead in the elevated one.  The ranking of models against benchmarks depends on the regime, and the dependence itself has changed between eras.
 * Within the models, the linear ones are ahead of the trees in most states, by most at 3 months when inflation is high: trees cannot forecast outside the range they were trained on.  In the calm and elevated states the median of all 13 is as good as the best group.  In the high state one group is well ahead at each horizon, but a different one each time, on fewer than 50 months of data.
-* A formal test (Giacomini and White 2006: does the squared-error difference between the models' median and the trend benchmark depend on the state?) rejects at 5% in 5 of 16 economy-horizon cells with the level thresholds, 5 of 16 economy-horizon cells with the hidden Markov model and 3 of 16 economy-horizon cells with the jump model.  That is more than chance, but far from everywhere; the clearest cases are the UK and the euro area 24 months ahead.
+* A formal test (Giacomini and White 2006: does the squared-error difference between the models' median and the trend benchmark depend on the state?) rejects at 5% in 5 of 16 economy-horizon cells with the level thresholds, 4 of 16 economy-horizon cells with the hidden Markov model and 3 of 16 economy-horizon cells with the jump model.  That is more than chance, but far from everywhere; the clearest cases are the UK and the euro area 24 months ahead.
 
 ## 4. Does shifting with the regime pay?
 
@@ -164,17 +164,17 @@ Each rule below scores a model on its past errors weighted by how much the month
 | combination | 2000–2026 | cells better | to 2012 | 2013 on | p-value | 1980–2026 | cells better | p-value |
 |---|---|---|---|---|---|---|---|---|
 | Median of the 13 models (the rule until now) | 1.000 |  | 1.000 | 1.000 |  | 1.000 |  |  |
-| **Weighted, worst quarter out (whole record): adopted** | 0.991 | 12 of 16 | 0.985 | 0.995 | 0.007 | 0.984 | 8 of 12 | 0.029 |
-| Regime trimmed median (level thresholds) | 1.001 | 7 of 16 | 0.978 | 1.009 | 0.445 | 0.992 | 8 of 12 | 0.063 |
-| Regime trimmed median (hidden Markov model) | 1.004 | 10 of 16 | 0.990 | 1.010 | 0.673 | 0.996 | 6 of 12 | 0.177 |
-| Regime trimmed median (jump model) | 1.003 | 8 of 16 | 0.992 | 1.008 | 0.674 | 0.993 | 7 of 12 | 0.066 |
-| Regime-weighted, worst quarter out (level thresholds) | 0.990 | 12 of 16 | 0.975 | 0.998 | 0.006 | 0.980 | 8 of 12 | 0.015 |
-| Regime-weighted, worst quarter out (hidden Markov model) | 0.994 | 11 of 16 | 0.984 | 1.001 | 0.079 | 0.985 | 8 of 12 | 0.050 |
-| Regime-weighted, worst quarter out (jump model) | 0.993 | 9 of 16 | 0.986 | 0.999 | 0.042 | 0.980 | 8 of 12 | 0.017 |
-| Similarity-weighted, worst quarter out | 0.994 | 8 of 16 | 0.980 | 1.002 | 0.047 | 0.985 | 9 of 12 | 0.045 |
-| Regime best model (level thresholds) | 1.057 | 2 of 16 | 1.056 | 1.065 | 0.971 | 1.072 | 1 of 12 | 0.886 |
-| Regime best model (hidden Markov model) | 1.048 | 3 of 16 | 1.044 | 1.051 | 0.982 | 1.055 | 3 of 12 | 0.854 |
-| Regime best model (jump model) | 1.071 | 1 of 16 | 1.062 | 1.081 | 0.994 | 1.053 | 2 of 12 | 0.834 |
+| **Weighted, worst quarter out (whole record): adopted** | 0.989 | 12 of 16 | 0.985 | 0.993 | 0.009 | 0.983 | 8 of 12 | 0.027 |
+| Regime trimmed median (level thresholds) | 1.001 | 7 of 16 | 0.978 | 1.009 | 0.455 | 0.992 | 8 of 12 | 0.064 |
+| Regime trimmed median (hidden Markov model) | 1.004 | 10 of 16 | 0.990 | 1.010 | 0.684 | 0.996 | 6 of 12 | 0.179 |
+| Regime trimmed median (jump model) | 1.003 | 8 of 16 | 0.992 | 1.008 | 0.675 | 0.993 | 7 of 12 | 0.066 |
+| Regime-weighted, worst quarter out (level thresholds) | 0.989 | 12 of 16 | 0.975 | 0.996 | 0.006 | 0.980 | 8 of 12 | 0.014 |
+| Regime-weighted, worst quarter out (hidden Markov model) | 0.993 | 11 of 16 | 0.984 | 0.999 | 0.074 | 0.984 | 8 of 12 | 0.048 |
+| Regime-weighted, worst quarter out (jump model) | 0.992 | 10 of 16 | 0.986 | 0.997 | 0.043 | 0.979 | 8 of 12 | 0.016 |
+| Similarity-weighted, worst quarter out | 0.993 | 9 of 16 | 0.980 | 1.001 | 0.044 | 0.985 | 9 of 12 | 0.044 |
+| Regime best model (level thresholds) | 1.058 | 2 of 16 | 1.056 | 1.066 | 0.972 | 1.072 | 1 of 12 | 0.887 |
+| Regime best model (hidden Markov model) | 1.049 | 3 of 16 | 1.044 | 1.053 | 0.982 | 1.056 | 3 of 12 | 0.856 |
+| Regime best model (jump model) | 1.072 | 1 of 16 | 1.062 | 1.082 | 0.994 | 1.054 | 2 of 12 | 0.836 |
 
 The fair comparison is with the adopted rule in the second row, which uses the same record without regimes.  Regime-weighted, worst quarter out (level thresholds) is ahead of it in both samples, by less than the 1% margin set before the tests for preferring a more complex rule; the regime models estimated from the data are not.  When the study was first run, before that control, regime weighting looked 1% better than weighting on a 5-year record; the gain came from the longer record, not from the regimes.  Regime versions of the median gain no more than the median without the worst quarter, and switching to the best model of the current regime is as costly as switching without regimes.
 
@@ -182,13 +182,13 @@ How the result depends on the regime model (regime-weighted, worst quarter out; 
 
 | regimes | changes per decade | 2000–2026 | no regimes | 1980–2026 | no regimes |
 |---|---|---|---|---|---|
-| jump model, penalty 1 | 1.5 | 0.993 | 0.991 | 0.981 | 0.984 |
-| jump model, penalty 2 | 1.5 | 0.993 | 0.991 | 0.980 | 0.984 |
-| jump model, penalty 5 | 1.5 | 0.993 | 0.991 | 0.980 | 0.984 |
-| jump model, penalty 10 | 1.1 | 0.993 | 0.991 | 0.982 | 0.984 |
-| jump model, two states | 0.6 | 0.990 | 0.991 | 0.982 | 0.984 |
-| hidden Markov model, two states | 1.4 | 0.993 | 0.991 | 0.983 | 0.984 |
-| hidden Markov model, three states | 2.7 | 0.994 | 0.991 | 0.985 | 0.984 |
+| jump model, penalty 1 | 1.5 | 0.992 | 0.989 | 0.981 | 0.983 |
+| jump model, penalty 2 | 1.5 | 0.992 | 0.989 | 0.980 | 0.983 |
+| jump model, penalty 5 | 1.5 | 0.992 | 0.989 | 0.979 | 0.983 |
+| jump model, penalty 10 | 1.1 | 0.992 | 0.989 | 0.981 | 0.983 |
+| jump model, two states | 0.6 | 0.989 | 0.989 | 0.982 | 0.983 |
+| hidden Markov model, two states | 1.4 | 0.992 | 0.989 | 0.982 | 0.983 |
+| hidden Markov model, three states | 2.7 | 0.993 | 0.989 | 0.984 | 0.983 |
 
 **What hindsight could gain.**  RMSE relative to the median of the same pool (models and benchmarks) for choices fitted on the test sample itself, which no real-time rule can match:
 
@@ -196,29 +196,29 @@ How the result depends on the regime model (regime-weighted, worst quarter out; 
 
 | chosen with hindsight | average | 3 months | 6 months | 12 months | 24 months |
 |---|---|---|---|---|---|
-| Best single model | 0.972 | 0.989 | 1.000 | 0.968 | 0.930 |
-| Best fixed weights | 0.926 | 0.949 | 0.948 | 0.909 | 0.896 |
-| Best model in each state (level thresholds) | 0.926 | 0.962 | 0.944 | 0.923 | 0.876 |
-| Best weights in each state (level thresholds) | 0.880 | 0.919 | 0.897 | 0.858 | 0.845 |
-| Best model in each state (hidden Markov model) | 0.937 | 0.963 | 0.951 | 0.926 | 0.909 |
-| Best weights in each state (hidden Markov model) | 0.892 | 0.928 | 0.900 | 0.871 | 0.869 |
-| Best model in each state (jump model) | 0.956 | 0.985 | 0.981 | 0.943 | 0.915 |
-| Best weights in each state (jump model) | 0.909 | 0.943 | 0.933 | 0.884 | 0.875 |
+| Best single model | 0.975 | 1.000 | 1.000 | 0.968 | 0.930 |
+| Best fixed weights | 0.925 | 0.946 | 0.948 | 0.909 | 0.896 |
+| Best model in each state (level thresholds) | 0.927 | 0.966 | 0.944 | 0.923 | 0.876 |
+| Best weights in each state (level thresholds) | 0.879 | 0.917 | 0.897 | 0.858 | 0.845 |
+| Best model in each state (hidden Markov model) | 0.937 | 0.961 | 0.951 | 0.926 | 0.909 |
+| Best weights in each state (hidden Markov model) | 0.889 | 0.916 | 0.900 | 0.871 | 0.869 |
+| Best model in each state (jump model) | 0.957 | 0.989 | 0.981 | 0.943 | 0.915 |
+| Best weights in each state (jump model) | 0.906 | 0.931 | 0.933 | 0.884 | 0.875 |
 
 1980–2026:
 
 | chosen with hindsight | average | 3 months | 6 months | 12 months | 24 months |
 |---|---|---|---|---|---|
-| Best single model | 0.974 | 1.021 | 1.012 | 0.964 | 0.897 |
-| Best fixed weights | 0.905 | 0.947 | 0.932 | 0.910 | 0.831 |
-| Best model in each state (level thresholds) | 0.923 | 0.994 | 0.965 | 0.911 | 0.823 |
-| Best weights in each state (level thresholds) | 0.859 | 0.921 | 0.885 | 0.847 | 0.782 |
-| Best model in each state (hidden Markov model) | 0.941 | 0.995 | 0.990 | 0.932 | 0.849 |
-| Best weights in each state (hidden Markov model) | 0.868 | 0.930 | 0.895 | 0.862 | 0.786 |
-| Best model in each state (jump model) | 0.936 | 1.005 | 0.984 | 0.910 | 0.846 |
-| Best weights in each state (jump model) | 0.871 | 0.935 | 0.900 | 0.860 | 0.790 |
+| Best single model | 0.975 | 1.027 | 1.012 | 0.964 | 0.897 |
+| Best fixed weights | 0.904 | 0.944 | 0.932 | 0.910 | 0.831 |
+| Best model in each state (level thresholds) | 0.924 | 0.999 | 0.965 | 0.911 | 0.823 |
+| Best weights in each state (level thresholds) | 0.858 | 0.918 | 0.885 | 0.847 | 0.782 |
+| Best model in each state (hidden Markov model) | 0.942 | 0.996 | 0.990 | 0.932 | 0.849 |
+| Best weights in each state (hidden Markov model) | 0.867 | 0.924 | 0.895 | 0.862 | 0.786 |
+| Best model in each state (jump model) | 0.937 | 1.008 | 0.984 | 0.910 | 0.846 |
+| Best weights in each state (jump model) | 0.870 | 0.932 | 0.900 | 0.860 | 0.790 |
 
-Knowing the best single model in advance would be worth 2.6% to 2.8%.  The best fixed weights, 16 numbers fitted in sample, are worth 7.4% to 9.5%; fitting them separately for each state, three times as many numbers, adds 2 to 5 points more.  The real-time rule captures 1 to 2 points of this, and regimes have little room to add to it.
+Knowing the best single model in advance would be worth 2.5% to 2.5%.  The best fixed weights, 16 numbers fitted in sample, are worth 7.5% to 9.6%; fitting them separately for each state, three times as many numbers, adds 2 to 5 points more.  The real-time rule captures 1 to 2 points of this, and regimes have little room to add to it.
 
 ## 5. Other regimes: monetary policy, oil, the stock market, the VIX
 
@@ -251,21 +251,21 @@ RMSE relative to the median of the 13 models (below 1 is better), 2000–2026 fo
 
 | regime | best model of the regime, 2000– | 1980– | weights by regime record, 2000– | 1980– | bias correction, 2000– | 1980– | accuracy depends on regime | best model per regime, hindsight |
 |---|---|---|---|---|---|---|---|---|
-| No regimes | 1.071 | 1.070 | **0.991** | **0.984** | 1.065 | 1.020 |  | 0.972 |
-| Inflation direction | 1.086 | 1.054 | 0.990 | 0.981 | 1.079 | 1.037 | 1 of 16 | 0.934 |
-| Monetary policy | 1.063 | 1.062 | 0.996 | 0.984 | 1.053 | 1.021 | 2 of 12 | 0.936 |
-| Monetary policy and inflation direction | 1.097 | 1.068 | 0.991 | 0.982 | 1.038 | 1.008 | 5 of 16 | 0.913 |
-| Oil price | 1.078 | 1.082 | 0.991 | 0.977 | 1.073 | 1.003 | 1 of 16 | 0.934 |
-| Stock market | 1.101 | 1.078 | 0.992 | 0.985 | 1.091 | 1.111 | 2 of 16 | 0.928 |
-| VIX | 1.067 | 1.072 | 0.994 | 0.986 | 1.015 | 0.996 | 1 of 16 | 0.936 |
-| Jump model, six macro-financial inputs | 1.044 | 1.034 | 0.994 | 0.986 | 1.034 | 1.009 | 8 of 12 | 0.951 |
-| Jump model, six inputs, four states | 1.071 | 1.057 | 0.993 | 0.987 | 1.046 | 1.029 | 8 of 16 | 0.948 |
-| Hidden Markov model, six macro-financial inputs | 1.071 | 1.047 | 0.994 | 0.984 | 1.027 | 0.984 | 3 of 16 | 0.949 |
-| Jump model, seven inputs with the VIX | 1.037 | 1.052 | 0.991 | 0.984 | 1.018 | 0.991 | 3 of 16 | 0.940 |
+| No regimes | 1.072 | 1.071 | **0.989** | **0.983** | 1.063 | 1.019 |  | 0.975 |
+| Inflation direction | 1.087 | 1.054 | 0.989 | 0.981 | 1.078 | 1.037 | 1 of 16 | 0.934 |
+| Monetary policy | 1.064 | 1.062 | 0.995 | 0.983 | 1.052 | 1.020 | 2 of 12 | 0.937 |
+| Monetary policy and inflation direction | 1.098 | 1.069 | 0.991 | 0.982 | 1.038 | 1.008 | 5 of 16 | 0.913 |
+| Oil price | 1.079 | 1.083 | 0.991 | 0.977 | 1.072 | 1.003 | 1 of 16 | 0.937 |
+| Stock market | 1.102 | 1.079 | 0.991 | 0.985 | 1.090 | 1.111 | 2 of 16 | 0.929 |
+| VIX | 1.068 | 1.073 | 0.994 | 0.986 | 1.014 | 0.996 | 1 of 16 | 0.938 |
+| Jump model, six macro-financial inputs | 1.045 | 1.034 | 0.994 | 0.986 | 1.032 | 1.008 | 7 of 12 | 0.952 |
+| Jump model, six inputs, four states | 1.073 | 1.058 | 0.993 | 0.987 | 1.045 | 1.029 | 8 of 16 | 0.951 |
+| Hidden Markov model, six macro-financial inputs | 1.072 | 1.048 | 0.993 | 0.984 | 1.026 | 0.983 | 3 of 16 | 0.951 |
+| Jump model, seven inputs with the VIX | 1.039 | 1.053 | 0.989 | 0.983 | 1.016 | 0.990 | 3 of 16 | 0.941 |
 
-* **Applying the best model of each regime loses everywhere.**  It is 4% to 10% worse than the median since 2000 and 3% to 8% worse since 1980.  Judging each model only on its record inside the regime, with no weight on its overall record, does not help (6% to 10% worse since 2000).
+* **Applying the best model of each regime loses everywhere.**  It is 4% to 10% worse than the median since 2000 and 3% to 8% worse since 1980.  Judging each model only on its record inside the regime, with no weight on its overall record, does not help (6% to 11% worse since 2000).
 * **Hindsight says the opposite, and that is the trap.**  Picking each regime's best model after the fact would have beaten the median by 5% to 9%, most with the nine-state regime, which has the most states to fit.  In real time the same choice loses.  With 13 models whose errors are 0.84 correlated, the best model of a regime's past months is mostly the luckiest one.
-* **Weighting by regime record matches the adopted rule and does not beat it.**  Since 2000 the range is 0.990 to 0.996 against 0.991; since 1980 it is 0.977 to 0.987 against 0.984.  Oil price regimes do best since 1980 (0.977) and are behind since 2000 (0.991).
+* **Weighting by regime record matches the adopted rule and does not beat it.**  Since 2000 the range is 0.989 to 0.995 against 0.989; since 1980 it is 0.977 to 0.987 against 0.983.  Oil price regimes do best since 1980 (0.977) and are behind since 2000 (0.991).
 * **Oil, share prices and the VIX do not separate the models.**  The test finds regime-dependent accuracy in 1 of 16 cells for the oil price, 2 of 16 cells for the stock market and 1 of 16 cells for the VIX.  Monetary policy and the multi-input regime models do somewhat better, about as well as the inflation-only regimes of section 3.
 * **Correcting the forecast's bias by regime does not work either.**  Adding the forecast's average past error in the current regime makes it worse than the adopted rule for every definition in both samples.  Large one-sided misses (2008–09, 2021–23) teach a correction that is applied after they have stopped.
 * **Why so little is left.**  Oil, interest rates and share prices are already predictors in every model, and the tree models split on them; the macroeconomic random forest lets its coefficients change with exactly such states.  The regime information is used once inside the models.  Using it a second time, to choose between them, mostly adds noise.  The VIX is the one input the models do not have, and its regimes neither separate the models nor predict the forecast's errors.
@@ -310,7 +310,7 @@ RMSE of the adopted combination in percentage points, by the hidden Markov state
 
 | horizon | calm | elevated | high | all | months (calm / elevated / high) |
 |---|---|---|---|---|---|
-| 3 months | 0.45 | 0.80 |  | 0.53 | 1027 / 213 / 23 |
+| 3 months | 0.45 | 0.75 |  | 0.52 | 1027 / 213 / 23 |
 | 6 months | 0.74 | 1.46 |  | 0.91 | 1012 / 213 / 23 |
 | 12 months | 1.44 | 2.35 |  | 1.65 | 982 / 213 / 23 |
 | 24 months | 2.01 | 1.71 |  | 1.98 | 927 / 208 / 23 |
@@ -319,7 +319,7 @@ RMSE of the adopted combination in percentage points, by the hidden Markov state
 
 | horizon | calm | elevated | high | all | months (calm / elevated / high) |
 |---|---|---|---|---|---|
-| 3 months | 0.47 | 0.77 | 0.84 | 0.56 | 1258 / 374 / 46 |
+| 3 months | 0.47 | 0.74 | 0.90 | 0.56 | 1258 / 374 / 46 |
 | 6 months | 0.72 | 1.35 | 1.79 | 0.94 | 1249 / 374 / 46 |
 | 12 months | 1.36 | 2.33 | 3.74 | 1.73 | 1231 / 374 / 46 |
 | 24 months | 2.03 | 3.36 | 4.99 | 2.52 | 1200 / 369 / 46 |
@@ -330,7 +330,7 @@ The published ranges around the forecasts come from the last ten years of errors
 
 ## Caveats
 
-* The adopted rule was not the plan made before the tests (a median without the worst quarter of the last 5 years, which did nothing).  It came out of comparing some forty combinations, so its measured gain is an upper estimate.  What speaks for it: it passes the adoption rule in both samples and the gain is in both halves of each sample.  Against it: since the base-effect fix its gain is about 1%, it is level with the median at 3 and 6 months, and with the five pooled models in the pool it no longer passes (1.003).
+* The adopted rule was not the plan made before the tests (a median without the worst quarter of the last 5 years, which did nothing).  It came out of comparing some forty combinations, so its measured gain is an upper estimate.  What speaks for it: it passes the adoption rule in both samples and the gain is in both halves of each sample.  Against it: since the base-effect fix its gain is about 1%, it is level with the median at 3 and 6 months, and with the five pooled models in the pool it no longer passes (1.004).
 * A weighted mean is less robust than a median to one model going wrong on a single date.  Leaving out the quarter with the worst record limits that; it does not remove it.
 * Backtests use today's data vintages; the pre-2000 backtests start with ten years of training data and are noisier than the later ones.
 * The euro area has no history before 2000, so its weights rest on a shorter record.

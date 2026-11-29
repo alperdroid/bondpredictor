@@ -318,6 +318,7 @@ python -m bondpredictor.inflation robustness --jobs 4    # seeds, fixed hyperpar
 python -m bondpredictor.inflation pilot --jobs 4         # nowcast, bottom-up and survey-path models (six fast models)
 python -m bondpredictor.inflation forecast --jobs 4      # latest forecasts, incl. the weighted and the combined forecast
 python -m bondpredictor.inflation regimes                # regime study and model weights -> docs/inflation_regimes.md
+python -m bondpredictor.inflation caps                   # UK energy price cap, with and without -> docs/inflation_caps.md
 python -m bondpredictor.inflation foundation             # tier 2: Chronos / TimesFM zero-shot (downloads weights)
 python -m bondpredictor.inflation deep                   # tier 2: global deep time-series nets (slow; optional)
 python -m bondpredictor.inflation report                 # docs/inflation_report.md (+ .csv)
@@ -568,6 +569,25 @@ Further results:
   `data/manual/ea_flash.csv`; without them the euro-area headline stays the
   weighted combination (as in the table below: the November flashes are due
   on 30 November to 2 December).
+* **UK: the announced energy price cap is known future inflation**
+  (`docs/inflation_caps.md`, `bondpredictor/inflation/caps.py`).  Ofgem
+  announces household electricity and gas prices about five weeks before they
+  change (the Energy Price Guarantee set them from October 2022 to June
+  2023), and electricity and gas are 3% to 5% of the CPI.
+  `data/manual/uk_energy_cap.csv` lists every announcement since the April
+  2019 cap, at constant consumption, including the ones that were overturned
+  (Ofgem's 80% rise for October 2022, replaced by the guarantee a month
+  later; the guarantee's 20% rise for April 2023, cancelled in March).  The
+  models now forecast UK inflation 3 months ahead net of the announced
+  changes not yet in the CPI, which are added back.  A rule set before the
+  rerun (lower RMSE of the UK weighted combination at 3 and 6 months, over
+  2019-2026 and in each half) passed at 3 months: 0.78 of the error without
+  it (0.82 in 2019-22, 0.71 in 2023-26; all 13 models better).  It failed at
+  6 months: worse in 2023-26, all of it in forecasts made from August 2022 to
+  February 2023, while the announcements were large and kept changing.  12
+  months gain nothing.  So the offset is used at 3 months only; the joint
+  rule as written would have rejected it.  The January 2027 cap (electricity +18.6%, gas +33.0%,
+  announced in November) adds 0.75 points to the 3-month forecast.
 * **Japan's bottom-up headline no longer passes.**  Against the improved
   weighted combination it is level on average over the four horizons
   (better at 3 and 12 months, worse at 6 and 24), so by the rule Japan's
@@ -675,12 +695,13 @@ What it says:
 Latest forecasts, 29 November 2026, data to October (headline / TimesFM 3 +
 covariates; the headline is the combined forecast for the US and the weighted
 combination of the 13 tier-1 country models and three benchmarks elsewhere,
-until the euro-area flash estimates for November are entered):
+until the euro-area flash estimates for November are entered; the UK 3-month
+forecast includes the January 2027 energy price cap, TimesFM's does not):
 
 | | Latest y/y | 3 months | 12 months | 24 months |
 |---|---|---|---|---|
 | US (Oct 2026) | 3.9% | 3.5 / 3.7 (Jan 2027) | 2.1 / 3.1 (Oct 2027) | 2.5 / 2.9 (Oct 2028) |
-| UK (Oct 2026) | 3.6% | 3.9 / 3.8 (Jan 2027) | 3.8 / 3.7 (Oct 2027) | 3.2 / 3.3 (Oct 2028) |
+| UK (Oct 2026) | 3.6% | 4.5 / 3.8 (Jan 2027) | 3.8 / 3.7 (Oct 2027) | 3.2 / 3.3 (Oct 2028) |
 | Japan (Oct 2026) | 2.4% | 2.7 / 2.6 (Jan 2027) | 2.4 / 2.5 (Oct 2027) | 2.5 / 2.0 (Oct 2028) |
 | Euro area (Oct 2026) | 4.0% | 4.3 / 3.9 (Jan 2027) | 3.2 / 3.4 (Oct 2027) | 2.7 / 2.8 (Oct 2028) |
 
@@ -697,7 +718,7 @@ pooled BART remains unreliable.
 ```
 bondpredictor/
   config.py      series and sources per country (edit here)
-  data/          FRED/ALFRED, Bundesbank, Fed GSW, NY Fed, MOF, FRED-MD, OECD, ECB, Eurostat, BoJ, BoE, ONS loaders + cache
+  data/          FRED/ALFRED, Bundesbank, Fed GSW, NY Fed, MOF, FRED-MD, OECD, ECB, Eurostat, BoJ, BoE, ONS, Ofgem loaders + cache
   curves.py      Svensson & tabulated curves, par→zero bootstrap, forwards
   returns.py     zero-coupon and par-bond excess returns
   features.py    one-sided predictors (trend inflation, HP gap, inflation uncertainty, realised vol)
@@ -735,6 +756,8 @@ bondpredictor/
     combined.py    the headline combination (US, Japan) and its live version
     regimes.py     real-time regimes; the weighted combination of the models (headline in the UK and euro area)
     regime_study.py  the tests behind it and docs/inflation_regimes.md
+    caps.py        announced UK energy price changes as known future inflation (target offset)
+    cap_study.py   the backtest behind it and docs/inflation_caps.md
     recursive.py   recursive least squares
 tests/           offline tests (parsers on real file formats, maths, look-ahead checks)
 ```

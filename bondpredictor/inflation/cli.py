@@ -105,7 +105,8 @@ def cmd_backtest(args):
     if args.cap is not None:  # net out announced energy price changes (UK), benchmarks excepted
         from dataclasses import replace
 
-        specs = [s if s.name in ("rw", "ucsv", "ar") else replace(s, cap=args.cap == "on") for s in specs]
+        on = tuple(args.horizons) if args.cap == "on" else ()
+        specs = [s if s.name in ("rw", "ucsv", "ar") else replace(s, cap_horizons=on) for s in specs]
     jobs = _jobs(frames, specs, args.countries, args.horizons, {**kw, "explain": True})
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -535,6 +536,37 @@ def cmd_regimes(args):
     print(f"wrote {out}, {out.with_suffix('.csv')} and {res_dir / 'regimes.pkl'}")
 
 
+def cmd_caps(args):
+    """The UK energy-price-cap study (cap_study.py): backtest with and without the offset, docs/inflation_caps.md."""
+    from dataclasses import replace
+
+    from ..data import Downloader as DL
+    from ..dataset import load_series
+    from . import config as cfg
+    from .cap_study import VARIANTS, compare, ons_check, render
+    from .caps import read_announcements
+    from .evaluation import unpack_results
+    from .regime_study import load_history
+
+    results = pd.read_pickle(Path(args.results) / "results.pkl")
+    on = unpack_results([VARIANTS / "cap_on_2019.csv.gz"])
+    off = unpack_results([VARIANTS / "cap_off_2019.csv.gz"])
+    study = compare(results, load_history(), on, off)
+    c = cfg.UK
+    fuels = [f.name for f in c.cap_fuels]
+    dl = DL(cache_dir=args.cache, max_age_days=args.max_age)
+    indices = {f.name: load_series(dl, replace(f.index, lag=0)) for f in c.cap_fuels}
+    check = ons_check(read_announcements(c.cap_file, fuels), indices)
+    frame = load_frames(args)["frames"]["UK"][0]
+    Path(args.out).write_text(render(study, check, frame, c.cap_file, fuels))
+    with pd.option_context("display.width", 200):
+        print(study["combo"].to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+        print(study["models"].to_string(float_format=lambda v: f"{v:.3f}"))
+        print(check.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+    print(f"rule (3 and 6 months): {'passes' if study['rule'] else 'fails'}; passing horizons {study['adopt']}")
+    print(f"wrote {args.out}")
+
+
 def cmd_results(args):
     """Move results between output/ pickles and compact CSV files that are kept in the repository."""
     from .evaluation import pack_results, unpack_results
@@ -602,7 +634,8 @@ def build_parser():
     t.add_argument("--base-offset", nargs="*", type=int, default=None,
                    help="at these horizons the ML models forecast the deviation from the base-effect path (none given: none)")
     t.add_argument("--cap", choices=("on", "off"), default=None,
-                   help="net announced energy price changes out of the ML models' targets (UK; default: as in model_zoo)")
+                   help="net announced energy price changes out of the ML models' targets at every horizon run, or at none "
+                        "(UK; default: backtest.CAP_HORIZONS)")
     t.add_argument("--out", default="output/inflation")
     t.set_defaults(func=cmd_backtest)
 
@@ -691,6 +724,13 @@ def build_parser():
     pl.add_argument("--max-age", type=float, default=7.0)
     pl.add_argument("--out", default="output/inflation/pilot")
     pl.set_defaults(func=cmd_pilot)
+
+    cs = sub.add_parser("caps", parents=[common], help="UK energy price cap: backtest with and without the offset")
+    cs.add_argument("--results", default="output/inflation")
+    cs.add_argument("--out", default="docs/inflation_caps.md")
+    cs.add_argument("--cache", default=None)
+    cs.add_argument("--max-age", type=float, default=7.0, help="days before cached ONS downloads are refreshed")
+    cs.set_defaults(func=cmd_caps)
 
     rs = sub.add_parser("results", parents=[common], help="pack results into results/inflation or unpack them")
     rs.add_argument("action", choices=["pack", "unpack"])

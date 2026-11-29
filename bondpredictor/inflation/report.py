@@ -257,6 +257,8 @@ def build_report(results: dict, robust: dict, store: dict, countries, horizons, 
           "in 1990), each using only data published by then.  Expanding training window from 1960 where data "
           "exist; at least ten years of training data.  At 3 and 6 months most ML models forecast the deviation from "
           "the known base-effect path (the months that leave the 12-month window); see `backtest.BASE_HORIZONS`.  "
+          "In the UK, 3 months ahead, they also forecast net of announced changes in household electricity and gas "
+          "prices (Ofgem's cap, the Energy Price Guarantee), which are added back (`docs/inflation_caps.md`).  "
           "Twenty-four months ahead the ML models forecast relative "
           "to headline moved towards core (see the README).  The headline combination (see `combined.py`) is built "
           "from six fast models with information the others lack: in the US the average of models with a nowcast, a "

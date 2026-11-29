@@ -15,6 +15,7 @@ them back into `output/inflation/*.pkl` for `report` and `site`.
 | `pilot_US.csv.gz`, `_UK`, `_JP`, `_EA` | six fast models with the nowcast, survey-path and bottom-up variants (`model` is `set\|model`; `comp:<name>` are the component forecasts behind `bottom_up`); the combined forecast is built from these |
 | `variants/backtest_JP_h24_noanchor.csv.gz` | Japan, 24 months ahead, without the core anchor (for comparison) |
 | `variants/base_2000.csv.gz`, `variants/base_history.csv.gz` | 3- and 6-month backtests of the ML models forecasting relative to the base-effect path (29 November 2026); the series of the models and horizons in `backtest.BASE_HORIZONS` were copied into the backtest and history files above and below |
+| `variants/cap_on_2019.csv.gz`, `variants/cap_off_2019.csv.gz` | UK, the 13 ML models at 3, 6 and 12 months from January 2019, with and without the announced energy price changes in the target offset (29 November 2026; the stochastic models were rerun without it on the same machine).  `caps` compares them (`docs/inflation_caps.md`); the 3-month series with it were copied into `backtest_UK.csv.gz` |
 | `history/backtest_US.csv.gz`, `_UK`, `_JP` | the same benchmarks and models at origins 1972-01 to 1999-12 (29 November 2026, same code and data).  They are not unpacked: `regimes`, `report`, `site` and `forecast` read them from here to give the weighted combination a long record and the regime study the 1970s and 1980s |
 
 Run on 27 November 2026 with data to October 2026: 24-month forecasts of the
@@ -27,3 +28,7 @@ files to
 Since 29 November 2026 the 3- and 6-month series of most ML models (see `backtest.BASE_HORIZONS`) forecast
 the deviation from the known base-effect path, in the backtest files and in `history/`; the pilot files were
 rerun the same way, with the euro-area nowcast built from the German, French, Italian and Spanish HICPs.
+
+Since 29 November 2026 the UK 3-month series of the 13 ML models from January 2019 net the announced
+energy price changes (Ofgem's cap, the Energy Price Guarantee) out of the target (`backtest.CAP_HORIZONS`,
+`docs/inflation_caps.md`); nothing was announced before February 2019, so earlier origins are unchanged.

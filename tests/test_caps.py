@@ -78,8 +78,17 @@ def test_target_offset_adds_cap_when_asked():
     frame = pd.DataFrame({"cap_h3": [1.0, np.nan], "anchor_h3": [0.5, 0.5]}, index=IDX[:2])
     X = pd.DataFrame({"mech": [0.2, 0.2]}, index=IDX[:2])
     assert list(target_offset(Spec("x", "ridge"), X, frame, 3)) == [0.0, 0.0]
-    assert list(target_offset(Spec("x", "ridge", cap=True), X, frame, 3)) == [1.0, 0.0]
-    assert list(target_offset(Spec("x", "ridge", cap=True, base_horizons=(3,)), X, frame, 3)) == [1.2, 0.2]
+    assert list(target_offset(Spec("x", "ridge", cap_horizons=(3,)), X, frame, 3)) == [1.0, 0.0]
+    assert list(target_offset(Spec("x", "ridge", cap_horizons=(3,), base_horizons=(3,)), X, frame, 3)) == [1.2, 0.2]
+    assert list(target_offset(Spec("x", "ridge", cap_horizons=(6,)), X, frame, 3)) == [0.0, 0.0]
+
+
+def test_model_zoo_cap_horizons():
+    from bondpredictor.inflation.backtest import CAP_HORIZONS, model_zoo
+
+    zoo = {s.name: s for s in model_zoo(1)}
+    assert all(zoo[b].cap_horizons == () for b in ("rw", "ucsv", "ar"))
+    assert zoo["ridge"].cap_horizons == CAP_HORIZONS == (3,)
 
 
 def test_uk_announcements_file():
@@ -97,3 +106,18 @@ def test_ons_csv_annual_rows():
     s = parse_ons_csv('"Title","CPI WEIGHTS 04.5.1 Electricity"\n"CDID","CJXA"\n"2024","23.3"\n"2025","19.1"\n')
     assert list(s.index) == [pd.Timestamp("2024-01-01"), pd.Timestamp("2025-01-01")]
     assert s.iloc[-1] == pytest.approx(19.1)
+
+
+def test_study_splice_and_target_window():
+    from bondpredictor.inflation.cap_study import splice, target_mse
+
+    idx = pd.period_range("2018-10", "2019-06", freq="M")
+    base = {("UK", 3, "ridge"): pd.DataFrame({"forecast": 1.0, "actual": 0.0, "rw": 0.0}, index=idx)}
+    late = pd.DataFrame({"forecast": 2.0, "actual": 0.0, "rw": 0.0}, index=idx[3:])
+    out = splice(base, {("UK", 3, "ridge"): late}, "2019-01")[("UK", 3, "ridge")]
+    assert list(out["forecast"]) == [1.0] * 3 + [2.0] * 6
+    # Target month = origin + 2 at 3 months: origins 2018-11 and 2018-12 target January and February 2019.
+    mse, n = target_mse(out, 3, "2019-01", "2019-02")
+    assert n == 2 and mse == pytest.approx(1.0)
+    mse, n = target_mse(out, 3, "2019-01", "2019-12", exclude=("2019-01", "2019-02"))
+    assert n == 6 and mse == pytest.approx(4.0)  # origins 2019-01 to 2019-06

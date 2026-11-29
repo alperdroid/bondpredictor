@@ -2,7 +2,7 @@
 
 # Inflation forecasts with econometric machine learning
 
-Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the latest published print.  Forecast origins are month-ends from January 2000 (later for the euro area, whose data start in 1990), each using only data published by then.  Expanding training window from 1960 where data exist; at least ten years of training data.  At 3 and 6 months most ML models forecast the deviation from the known base-effect path (the months that leave the 12-month window); see `backtest.BASE_HORIZONS`.  Twenty-four months ahead the ML models forecast relative to headline moved towards core (see the README).  The headline combination (see `combined.py`) is built from six fast models with information the others lack: in the US the average of models with a nowcast, a bottom-up model of components and models anchored on the professional forecasters' path; in the euro area, at 3 and 6 months only, the same built on the German, French, Italian and Spanish HICPs, whose flash estimates come out before the euro-area figure (final values stand in for the flashes in the backtest).  It is listed for the economies and horizons where it passed the adoption rules (`docs/inflation_pilot.md`).  Elsewhere the headline is the weighted combination: of the 13 models fitted per economy and the three benchmarks, the quarter with the worst record over all errors known at the origin is left out and the others are weighted by the inverse of their mean squared error (`regimes.py`, `docs/inflation_regimes.md`).  The UK index is the CPI (ONS) from 1988.  RMSE is relative to the random walk (no change in the y/y rate); below 1 beats it.  `*` marks the 75% model confidence set (Hansen-Lunde-Nason, T_max, 2,000 stationary-bootstrap draws); bold is the lowest in each column.  All models of one economy and horizon are scored on the same months.
+Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the latest published print.  Forecast origins are month-ends from January 2000 (later for the euro area, whose data start in 1990), each using only data published by then.  Expanding training window from 1960 where data exist; at least ten years of training data.  At 3 and 6 months most ML models forecast the deviation from the known base-effect path (the months that leave the 12-month window); see `backtest.BASE_HORIZONS`.  In the UK, 3 months ahead, they also forecast net of announced changes in household electricity and gas prices (Ofgem's cap, the Energy Price Guarantee), which are added back (`docs/inflation_caps.md`).  Twenty-four months ahead the ML models forecast relative to headline moved towards core (see the README).  The headline combination (see `combined.py`) is built from six fast models with information the others lack: in the US the average of models with a nowcast, a bottom-up model of components and models anchored on the professional forecasters' path; in the euro area, at 3 and 6 months only, the same built on the German, French, Italian and Spanish HICPs, whose flash estimates come out before the euro-area figure (final values stand in for the flashes in the backtest).  It is listed for the economies and horizons where it passed the adoption rules (`docs/inflation_pilot.md`).  Elsewhere the headline is the weighted combination: of the 13 models fitted per economy and the three benchmarks, the quarter with the worst record over all errors known at the origin is left out and the others are weighted by the inverse of their mean squared error (`regimes.py`, `docs/inflation_regimes.md`).  The UK index is the CPI (ONS) from 1988.  RMSE is relative to the random walk (no change in the y/y rate); below 1 beats it.  `*` marks the 75% model confidence set (Hansen-Lunde-Nason, T_max, 2,000 stationary-bootstrap draws); bold is the lowest in each column.  All models of one economy and horizon are scored on the same months.
 
 ## 3 months ahead: RMSE relative to the random walk
 
@@ -11,28 +11,28 @@ Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the
 | Random walk (no change) | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 | UCSV (Stock-Watson) | 0.75* | 0.82* | 0.79* | 0.84* | 0.80 |
 | AR-type, own inflation only | 0.80* | 0.78* | 0.79* | 0.84* | 0.80 |
-| Ridge | 0.65* | 0.73* | 0.77* | 0.72* | 0.72 |
-| Adaptive lasso | 0.67* | 0.76* | 0.86 | 0.80* | 0.77 |
-| Elastic net | 0.65* | 0.74* | 0.76* | 0.79* | 0.74 |
-| Diffusion index (PCA) | 0.73* | 0.81* | 0.75* | 0.77* | 0.76 |
-| Three-pass regression filter | 0.65* | 0.84* | 0.84* | 0.79* | 0.78 |
-| Complete subset regression | 0.74* | 0.73* | 0.74* | 0.77* | 0.74 |
-| Kernel ridge (RBF) | 0.65* | **0.70*** | 0.72* | 0.74* | 0.70 |
-| Random forest | 0.73* | 0.74* | 0.76* | 0.73* | 0.74 |
-| Gradient boosting (LightGBM) | 0.69* | 0.76* | 0.82* | 0.72* | 0.75 |
-| Macroeconomic random forest | 0.73* | 0.74* | 0.79* | 0.94* | 0.80 |
-| BART | 0.78* | 1.01 | 0.87 | 0.87* | 0.88 |
-| Hemisphere neural net | 0.71* | 0.72* | 0.73* | 0.82* | 0.75 |
-| Plain neural net (MLP) | 0.70* | 0.76* | 0.73* | 0.82* | 0.75 |
+| Ridge | 0.65* | 0.68* | 0.77* | 0.72* | 0.71 |
+| Adaptive lasso | 0.67* | 0.71* | 0.86 | 0.80* | 0.76 |
+| Elastic net | 0.65* | 0.69* | 0.76* | 0.79* | 0.72 |
+| Diffusion index (PCA) | 0.73* | 0.79* | 0.75* | 0.77* | 0.76 |
+| Three-pass regression filter | 0.65* | 0.76* | 0.84* | 0.79* | 0.76 |
+| Complete subset regression | 0.74* | 0.67* | 0.74* | 0.77* | 0.73 |
+| Kernel ridge (RBF) | 0.65* | 0.66* | 0.72* | 0.74* | 0.69 |
+| Random forest | 0.73* | 0.68* | 0.76* | 0.73* | 0.73 |
+| Gradient boosting (LightGBM) | 0.69* | 0.68* | 0.82* | 0.72* | 0.73 |
+| Macroeconomic random forest | 0.73* | 0.70* | 0.79* | 0.94* | 0.79 |
+| BART | 0.78* | 0.90 | 0.87 | 0.87* | 0.86 |
+| Hemisphere neural net | 0.71* | 0.66* | 0.73* | 0.82* | 0.73 |
+| Plain neural net (MLP) | 0.70* | 0.70* | 0.73* | 0.82* | 0.74 |
 | Pooled ridge | 0.72* | 0.76* | 0.74* | 0.73* | 0.73 |
 | Pooled boosting | 0.78* | 0.80* | 0.78* | 0.79* | 0.79 |
 | Pooled MRF | 0.80* | 0.75* | 0.78* | 0.77* | 0.77 |
 | Pooled BART | 0.85 | 0.89* | 0.87 | 1.00* | 0.90 |
 | Pooled hemisphere net | 0.68* | 0.76* | 0.76* | 0.76* | 0.74 |
-| Mean of non-linear ML | 0.67* | 0.71* | 0.71* | 0.77* | 0.72 |
-| ½ non-linear ML + ½ UCSV | 0.69* | 0.74* | 0.73* | 0.78* | 0.74 |
-| Median of all models | 0.64* | 0.70* | **0.69*** | 0.73* | 0.69 |
-| Weighted combination, worst quarter left out | 0.65* | 0.71* | 0.69* | 0.75* | 0.70 |
+| Mean of non-linear ML | 0.67* | 0.64* | 0.71* | 0.77* | 0.70 |
+| ½ non-linear ML + ½ UCSV | 0.69* | 0.66* | 0.73* | 0.78* | 0.72 |
+| Median of all models | 0.64* | **0.63*** | **0.69*** | 0.73* | 0.67 |
+| Weighted combination, worst quarter left out | 0.65* | 0.64* | 0.69* | 0.75* | 0.68 |
 | Headline combination (US: nowcast, bottom-up, survey; euro area to 6 months: flash nowcast, bottom-up, survey) | **0.58*** |  |  | **0.70*** |  |
 | Chronos-Bolt (zero-shot) | 1.01 | 0.92 | 1.04 | 0.98 | 0.99 |
 | Chronos-2 (zero-shot) | 0.99 | 0.94 | 1.01 | 0.92* | 0.97 |
@@ -756,17 +756,17 @@ Every model refitted on all realised data and applied at each economy's latest C
 |---|---|---|---|---|
 | Random walk (no change) | 3.58 | 3.58 | 3.58 | 3.58 |
 | UCSV (Stock-Watson) | 4.05 | 4.16 | 4.26 | 4.26 |
-| Ridge | 3.95 | 4.17 | 4.06 | 3.21 |
-| Complete subset regression | 4.00 | 4.17 | 4.07 | 3.10 |
-| Kernel ridge (RBF) | 3.78 | 3.93 | 3.99 | 3.21 |
-| Gradient boosting (LightGBM) | 3.88 | 4.10 | 3.18 | 2.25 |
-| Macroeconomic random forest | 3.96 | 3.86 | 3.55 | 2.79 |
-| Hemisphere neural net | 3.69 | 3.78 | 3.41 | 2.76 |
-| Plain neural net (MLP) | 3.70 | 3.84 | 3.62 | 2.75 |
-| Mean of non-linear ML | 3.89 | 3.92 | 3.58 | 2.83 |
-| ½ non-linear ML + ½ UCSV | 3.97 | 4.04 | 3.92 | 3.55 |
-| Median of all models | 3.88 | 4.05 | 3.99 | 3.00 |
-| Weighted combination, worst quarter left out | 3.87 | 4.04 | 3.84 | 3.19 |
+| Ridge | 4.58 | 4.17 | 4.06 | 3.21 |
+| Complete subset regression | 4.67 | 4.17 | 4.07 | 3.10 |
+| Kernel ridge (RBF) | 4.42 | 3.93 | 3.99 | 3.21 |
+| Gradient boosting (LightGBM) | 4.61 | 4.10 | 3.18 | 2.25 |
+| Macroeconomic random forest | 4.66 | 3.86 | 3.55 | 2.79 |
+| Hemisphere neural net | 4.30 | 3.78 | 3.41 | 2.76 |
+| Plain neural net (MLP) | 4.37 | 3.84 | 3.62 | 2.75 |
+| Mean of non-linear ML | 4.43 | 3.92 | 3.58 | 2.83 |
+| ½ non-linear ML + ½ UCSV | 4.24 | 4.04 | 3.92 | 3.55 |
+| Median of all models | 4.49 | 4.05 | 3.99 | 3.00 |
+| Weighted combination, worst quarter left out | 4.45 | 4.04 | 3.84 | 3.19 |
 | TimesFM 3.0 + macro covariates | 3.80 | 3.96 | 3.68 | 3.33 |
 | TimesFM 3.0 + covariates, 80% band | 3.1 to 4.7 | 2.9 to 5.6 | 2.1 to 6.2 | 1.5 to 6.6 |
 
