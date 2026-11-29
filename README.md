@@ -518,6 +518,18 @@ Further results:
   only 3 to 24 months later.  The regime does tell the size of the error:
   since 1980, errors made in the high state were two to three times those
   made in the calm state.
+* **Regimes read from monetary policy, oil, the stock market and the VIX do
+  no better.**  Ten further definitions were tested: inflation rising or
+  falling, policy tightening or easing, the two crossed, oil, share prices and
+  the VIX by third of their own history, and regime models fed with all of
+  them.  Using the best model of the current regime is 4% to 8% worse than
+  the median for every one; weighting by the record in the current regime
+  matches the adopted rule (0.979 to 0.986 against 0.978 since 2000) and
+  beats it in both samples for none; correcting the forecast's bias by regime
+  makes it worse.  Picking each regime's best model with hindsight would have
+  gained 5% to 10%, which is why the idea looks right after the fact.  Oil,
+  interest rates and share prices are already predictors in every model, so
+  the information is used once inside the models.
 * **The UK target is the CPI.**  Until 27 November the UK series was the
   OECD's all-items index for the UK, which is CPIH (the CPI plus owner
   occupiers' housing costs and council tax; up to 1.3 pp away from the CPI in

@@ -498,8 +498,17 @@ def cmd_regimes(args):
     res_dir = Path(args.results)
     results = pd.read_pickle(res_dir / "results.pkl")
     t0 = time.time()
+    vix = None
+    try:  # the VIX is not among the predictors; it is used only to define regimes
+        from ..config import fred
+        from ..data import Downloader as DL
+        from ..dataset import load_series
+
+        vix = load_series(DL(cache_dir=args.cache, max_age_days=args.max_age), fred("VIXCLS", how="mean"))
+    except Exception as err:
+        print(f"VIX unavailable ({str(err)[:100]}): its regimes are skipped")
     study = RS.run(results, {c: f[0] for c, f in store["frames"].items()}, n_jobs=args.jobs,
-                   log=lambda m: print(f"[{time.time() - t0:5.0f}s] {m}", flush=True))
+                   log=lambda m: print(f"[{time.time() - t0:5.0f}s] {m}", flush=True), vix=vix)
     pd.to_pickle(study, res_dir / "regimes.pkl")
     margin = None
     pilot_path = res_dir / "pilot" / "pilot.pkl"
@@ -615,6 +624,8 @@ def build_parser():
     rg.add_argument("--results", default="output/inflation")
     rg.add_argument("--jobs", type=int, default=4)
     rg.add_argument("--out", default="docs/inflation_regimes.md")
+    rg.add_argument("--cache", default=None)
+    rg.add_argument("--max-age", type=float, default=7.0, help="days before the cached VIX download is refreshed")
     rg.set_defaults(func=cmd_regimes)
 
     rep = sub.add_parser("report", parents=[common])

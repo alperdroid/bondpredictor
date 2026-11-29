@@ -10,6 +10,7 @@ Two questions were put to the backtests.  Should the models with the worst recor
 * **Nothing is gained by forgetting.**  Judged on the whole record, the rule gains 2.2% since 2000; judged on the last 5 years, 1.0%.  Since 1980 the two are level (2.8% and 2.6%).  The plan made before the tests, a median without the worst quarter of the last 5 years, gains 0.6%, no more than adding the benchmarks to the median does (0.5%).  Rules built to adapt quickly (exponential weights, fixed share) gain 0.5% or less.
 * **Regimes are real, and they are identified cleanly.**  Three real-time methods (level thresholds, a hidden Markov model, a statistical jump model), fitted on the four economies together, pick out the 1970s, the disinflations and 2021–23.  The accuracy of models against benchmarks differs a lot between regimes.
 * **Shifting the weights with the regime adds nothing.**  Scoring each model on its record in months like the present one gives 1.9% at best over 2000–2026, against 2.2% for the same rule without regimes; over 1980–2026 it is 3.3% against 2.8%.  The differences are small and change sign between samples.  Three reasons: the same regime label has meant opposite things (high inflation persisted in the 1970s and reversed in 2022–23); high-inflation episodes are few; and a forecast's error is known only when its target month is published, 3 to 24 months later.
+* **Regimes built from monetary policy, oil, the stock market and the VIX do no better.**  A further 10 definitions were tested (inflation rising or falling, policy tightening or easing, the two crossed, oil, share prices, the VIX, and regime models fed with all of them).  Using the best model of the current regime is 4% to 8% worse than the median for every one of them.  Weighting the models by their record in the current regime beats the adopted rule in both samples for none of them.  The models already have oil, interest rates and share prices among their predictors, and the tree models already split on them, so a second layer of regimes on top has little left to add (section 5).
 * **Switching is the wrong way to shift.**  Moving to the single model with the best record costs 3% to 7% of accuracy, with or without regimes.  The method that works is gradual: all models keep a say, weights move slowly with the whole record, and the benchmarks sit in the pool so that weight can drift towards them when the models stop adding value (24 months ahead a benchmark has the largest weight in the US, the UK and Japan today).
 * **What regimes are good for is the size of the error, not the choice of model.**  Since 1980, errors made in the high state have been 1.8 to 2.8 times those made in the calm state (last section).
 
@@ -219,7 +220,57 @@ How the result depends on the regime model (regime-weighted, worst quarter out; 
 
 Knowing the best single model in advance would be worth 3.5% to 4.0%.  The best fixed weights, 16 numbers fitted in sample, are worth 8.6% to 10.1%; fitting them separately for each state, three times as many numbers, adds 2 to 5 points more.  The real-time rule captures about 2 points of this, and regimes have little room to add to it.
 
-## 5. Which models are left out
+## 5. Other regimes: monetary policy, oil, the stock market, the VIX
+
+The regimes above are read from inflation alone.  The same tests were run on regimes read from the forces behind it.  Each uses only data available at the forecast date; thirds are of a series' own earlier history.  The euro-area frame has no share prices, so US prices stand in there.  The VIX is one series for all four economies.
+
+| regime | how it is defined | US now | UK now | Japan now | euro area now |
+|---|---|---|---|---|---|
+| Inflation direction | y/y inflation up or down by more than 0.5 pp over a year, or neither | rising | steady | steady | rising |
+| Monetary policy | policy (short) rate up or down by more than 0.5 pp over a year, or neither | on hold | on hold | tightening | tightening |
+| Monetary policy and inflation direction | the two above crossed: nine states | on hold, inflation rising | on hold, inflation steady | tightening, inflation steady | tightening, inflation rising |
+| Oil price | y/y change in the oil price in local currency, by third of its own earlier history | highest third | highest third | highest third | highest third |
+| Stock market | y/y change in share prices, by third of its own earlier history | lowest third | middle third | highest third | lowest third |
+| VIX | monthly average of the VIX, by third of its own earlier history (from 1995) | highest third | highest third | highest third | highest third |
+| Jump model, six macro-financial inputs | jump model on inflation's level, change and volatility, the policy-rate change, oil and share prices; three states | lowest-inflation state | lowest-inflation state | lowest-inflation state | lowest-inflation state |
+| Jump model, six inputs, four states | the same with four states | lowest-inflation state | lowest-inflation state | lowest-inflation state | lowest-inflation state |
+| Hidden Markov model, six macro-financial inputs | hidden Markov model on the same six inputs; three states | lowest-inflation state | lowest-inflation state | lowest-inflation state | lowest-inflation state |
+| Jump model, seven inputs with the VIX | jump model on the six inputs and the VIX; three states (from 1996) | middle state | middle state | middle state | middle state |
+
+State centres of the six-input jump model, latest estimate (share of months: average of the four economies):
+
+| state | Inflation (%) | Change over a year (pp) | Volatility (pp) | Policy rate, change over a year (pp) | Oil price (y/y, %) | Share prices (y/y, %) | share of months |
+|---|---|---|---|---|---|---|---|
+| State 1 | 2.0 | 0.1 | 2.8 | -0.1 | 4.2 | 7.3 | 93% |
+| State 2 | 5.3 | -3.7 | 5.6 | -1.8 | -13.4 | 12.1 | 4% |
+| State 3 | 10.1 | 3.5 | 5.4 | 2.4 | 36.7 | 2.7 | 4% |
+
+It finds a calm state, a state of falling inflation with policy easing and oil falling, and a state of high and rising inflation with policy tightening and oil rising: the same three as the model fed with inflation alone.
+
+RMSE relative to the median of the 13 models (below 1 is better), 2000–2026 for the four economies and 1980–2026 for the US, the UK and Japan.  "Best model of the regime": switch each month to the model with the best record in months of the current regime.  "Weights by regime record": the adopted rule, each model scored on that record.  "Bias correction": the adopted forecast plus its own average past error in the current regime.  The last two columns are for 2000–2026: the number of economy-horizon cells in which a test finds that the models' accuracy against the trend benchmark depends on the regime (5% level), and what choosing each regime's best model with hindsight would have scored.
+
+| regime | best model of the regime, 2000– | 1980– | weights by regime record, 2000– | 1980– | bias correction, 2000– | 1980– | accuracy depends on regime | best model per regime, hindsight |
+|---|---|---|---|---|---|---|---|---|
+| No regimes | 1.042 | 1.060 | **0.978** | **0.972** | 1.051 | 1.008 |  | 0.965 |
+| Inflation direction | 1.074 | 1.061 | 0.979 | 0.969 | 1.066 | 1.031 | 2 of 16 | 0.924 |
+| Monetary policy | 1.066 | 1.077 | 0.986 | 0.972 | 1.040 | 1.012 | 2 of 12 | 0.935 |
+| Monetary policy and inflation direction | 1.081 | 1.065 | 0.980 | 0.969 | 1.025 | 0.998 | 4 of 16 | 0.903 |
+| Oil price | 1.059 | 1.070 | 0.980 | 0.966 | 1.055 | 0.993 | 0 of 16 | 0.924 |
+| Stock market | 1.067 | 1.059 | 0.980 | 0.974 | 1.076 | 1.107 | 0 of 16 | 0.922 |
+| VIX | 1.038 | 1.063 | 0.985 | 0.975 | 1.003 | 0.985 | 0 of 16 | 0.931 |
+| Jump model, six macro-financial inputs | 1.041 | 1.053 | 0.983 | 0.971 | 1.021 | 0.999 | 5 of 12 | 0.949 |
+| Jump model, six inputs, four states | 1.065 | 1.063 | 0.983 | 0.973 | 1.035 | 1.020 | 5 of 16 | 0.951 |
+| Hidden Markov model, six macro-financial inputs | 1.055 | 1.043 | 0.983 | 0.970 | 1.015 | 0.973 | 2 of 16 | 0.948 |
+| Jump model, seven inputs with the VIX | 1.036 | 1.059 | 0.979 | 0.971 | 1.006 | 0.980 | 1 of 16 | 0.933 |
+
+* **Applying the best model of each regime loses everywhere.**  It is 4% to 8% worse than the median since 2000 and 4% to 8% worse since 1980.  Judging each model only on its record inside the regime, with no weight on its overall record, does not help (5% to 8% worse since 2000).
+* **Hindsight says the opposite, and that is the trap.**  Picking each regime's best model after the fact would have beaten the median by 5% to 10%, most with the nine-state regime, which has the most states to fit.  In real time the same choice loses.  With 13 models whose errors are 0.84 correlated, the best model of a regime's past months is mostly the luckiest one.
+* **Weighting by regime record matches the adopted rule and does not beat it.**  Since 2000 the range is 0.979 to 0.986 against 0.978; since 1980 it is 0.966 to 0.975 against 0.972.  Oil price regimes do best since 1980 (0.966) and are behind since 2000 (0.980).
+* **Oil, share prices and the VIX do not separate the models.**  The test finds regime-dependent accuracy in 0 of 16 cells for the oil price, 0 of 16 cells for the stock market and 0 of 16 cells for the VIX.  Monetary policy and the multi-input regime models do somewhat better, about as well as the inflation-only regimes of section 3.
+* **Correcting the forecast's bias by regime does not work either.**  Adding the forecast's average past error in the current regime makes it worse than the adopted rule for every definition in both samples.  Large one-sided misses (2008–09, 2021–23) teach a correction that is applied after they have stopped.
+* **Why so little is left.**  Oil, interest rates and share prices are already predictors in every model, and the tree models split on them; the macroeconomic random forest lets its coefficients change with exactly such states.  The regime information is used once inside the models.  Using it a second time, to choose between them, mostly adds noise.  The VIX is the one input the models do not have, and its regimes neither separate the models nor predict the forecast's errors.
+
+## 6. Which models are left out
 
 Share of forecast dates since 2000 at which a model was among the dropped quarter, averaged over the four economies:
 
@@ -251,7 +302,7 @@ At the latest backtest origin (2026-10):
 * Japan.  3 months: macro random forest, BART, hemisphere net, no change out, largest weight trend benchmark (ucsv) (11%); 6 months: adaptive lasso, BART, hemisphere net, autoregression out, largest weight trend benchmark (ucsv) (12%); 12 months: ridge, adaptive lasso, factor model, subset regression out, largest weight trend benchmark (ucsv) (11%); 24 months: ridge, adaptive lasso, three-pass filter, neural net out, largest weight trend benchmark (ucsv) (14%).
 * Euro area.  3 months: macro random forest, BART, hemisphere net, no change out, largest weight subset regression (10%); 6 months: random forest, gradient boosting, BART, neural net out, largest weight subset regression (10%); 12 months: ridge, adaptive lasso, elastic net, BART out, largest weight subset regression (9%); 24 months: adaptive lasso, gradient boosting, BART, no change out, largest weight subset regression (10%).
 
-## 6. What the regime does tell you: the size of the error
+## 7. What the regime does tell you: the size of the error
 
 RMSE of the adopted combination in percentage points, by the hidden Markov state at the forecast date:
 

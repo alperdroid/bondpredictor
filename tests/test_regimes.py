@@ -228,3 +228,61 @@ def test_regimes_command_and_reweight_flag_are_registered():
     args = p.parse_args(["regimes", "--out", "x.md"])
     assert args.out == "x.md" and args.jobs == 4 and callable(args.func)
     assert p.parse_args(["forecast", "--reweight"]).reweight is True
+
+
+def test_driver_states_use_earlier_months_only():
+    x = pd.Series([-2.0, -0.5, 0.0, 0.5, 0.6, np.nan], index=pd.period_range("2000-01", periods=6, freq="M"))
+    assert regime_study.by_sign(x).tolist()[:5] == [0.0, 1.0, 1.0, 1.0, 2.0] and np.isnan(regime_study.by_sign(x).iloc[5])
+    rng = np.random.default_rng(0)
+    y = pd.Series(rng.normal(0, 1, 200), index=pd.period_range("1990-01", periods=200, freq="M"))
+    t = regime_study.by_tercile(y, min_obs=60)
+    assert t.iloc[:60].isna().all() and t.iloc[60:].notna().all()
+    later = y.copy()
+    later.iloc[150:] += 100.0  # what comes after a month cannot change its state
+    assert t.iloc[:150].equals(regime_study.by_tercile(later, min_obs=60).iloc[:150])
+    shares = t.dropna().value_counts(normalize=True)
+    assert shares.min() > 0.2 and set(shares.index) == {0.0, 1.0, 2.0}
+    k = 120
+    lo, hi = y.iloc[:k].quantile(1 / 3), y.iloc[:k].quantile(2 / 3)
+    assert t.iloc[k] == (2.0 if y.iloc[k] > hi else 0.0 if y.iloc[k] < lo else 1.0)
+
+
+def test_driver_regimes_cover_policy_oil_stocks_and_the_vix():
+    idx = pd.period_range("1965-01", periods=420, freq="M")
+    rng = np.random.default_rng(2)
+    def frame(policy):
+        return pd.DataFrame({"pi": 3 + np.cumsum(rng.normal(0, 0.2, 420)), "pi_d12": rng.normal(0, 1.5, 420), "pi_vol": 2 + rng.random(420),
+                             policy: rng.normal(0, 1.2, 420), "oil_yoy": rng.normal(5, 30, 420), "stocks_yoy": rng.normal(8, 20, 420)}, index=idx)
+    frames = {"US": frame("fedfunds_d12"), "EA": frame("euribor3m_d12").drop(columns="stocks_yoy")}
+    vix = pd.Series(15 + 10 * rng.random(300), index=idx[120:])
+    X = regime_study.driver_inputs(frames, vix)
+    assert X["EA"]["stocks"].equals(X["US"]["stocks"])  # US share prices stand in for the euro area
+    assert list(X["US"].columns) == ["pi", "pi_d12", "pi_vol", "policy", "oil", "stocks", "vix"]
+    regs = regime_study.driver_regimes(X, estimated=False)
+    assert set(regs) == {"direction", "policy", "policy x direction", "oil", "stocks", "vix"}
+    assert regs["policy x direction"]["US"].now.shape[1] == 9 and regs["policy"]["US"].now.shape[1] == 3
+    lab = regs["policy x direction"]["US"].labels()
+    pol, dirn = regs["policy"]["US"].labels().reindex(lab.index), regs["direction"]["US"].labels().reindex(lab.index)
+    assert (lab == 3 * pol + dirn).all()
+    assert regs["vix"]["US"].labels().index.min() == idx[120 + 60]  # five years of the VIX before its first state
+    assert (regs["oil"]["US"].now.sum(axis=1) == 1).all()
+    assert set(regime_study.driver_regimes(regime_study.driver_inputs(frames), estimated=False)) == {"direction", "policy", "policy x direction",
+                                                                                                    "oil", "stocks"}
+
+
+def test_bias_correction_uses_known_errors_only():
+    F, y, h = _panel(T=160, M=3, h=6)
+    f = F["m0"] - 1.0  # a forecast that is one point too low
+    c = regimes.bias_corrected(f, y, h, shrink=1.0)
+    assert np.allclose(c.iloc[:h], f.iloc[:h])  # no error is known yet
+    assert abs(float((y - c).iloc[60:].mean())) < 0.2 < abs(float((y - f).iloc[60:].mean()))
+    y2 = y.copy()
+    y2.iloc[100 - h + 1:] += 9.0
+    assert np.isclose(regimes.bias_corrected(f, y2, h, shrink=1.0).iloc[100], c.iloc[100])
+    state = (np.arange(160) // 20) % 2
+    g = F["m0"] + np.where(state == 0, -1.0, 1.0)  # too low in one state, too high in the other
+    R = regimes.Regimes(pd.DataFrame(np.eye(2)[state], index=F.index, columns=[0, 1]))
+    by_state = regimes.bias_corrected(g, y, h, R.aligned(F.index), shrink=1.0)
+    plain = regimes.bias_corrected(g, y, h, shrink=1.0)
+    err = lambda x: float(((y - x) ** 2).iloc[80:].mean())
+    assert err(by_state) < err(plain) and err(by_state) < err(g)

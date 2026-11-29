@@ -505,6 +505,27 @@ def weighted_median(F: pd.DataFrame, scores: np.ndarray, power: float = 1.0, sha
     return pd.Series(out, index=F.index)
 
 
+def bias_corrected(f: pd.Series, y: pd.Series, h: int, states=None, shrink: float = SHRINK) -> pd.Series:
+    """A forecast plus its own mean past error, shrunk towards zero by ``shrink`` months of weight.
+
+    Only errors known at the origin are used.  With ``states`` the mean is taken over the errors made
+    in the state of the origin (each past error weighted by how much its month belonged to it).
+    """
+    e, out = (y - f).to_numpy(float), f.to_numpy(float).copy()
+    for t in range(len(e)):
+        hi = t - h + 1
+        if hi <= 0:
+            continue
+        r, mix = states.at(t, 0, hi) if states is not None else (np.ones((hi, 1)), np.ones(1))
+        if r is None or not np.all(np.isfinite(mix)):
+            continue
+        ok = np.isfinite(e[:hi])
+        r = np.where(np.isfinite(r), r, 0.0) * ok[:, None]
+        num = (r * np.where(ok, e[:hi], 0.0)[:, None]).sum(axis=0)
+        out[t] += float((mix * num / (r.sum(axis=0) + shrink)).sum())
+    return pd.Series(out, index=f.index)
+
+
 def confidence_set_median(F: pd.DataFrame, y: pd.Series, h: int, alpha: float = 0.25, window: int | None = 120,
                           refit: int = 12, min_obs: int = 60, n_boot: int = 500) -> pd.Series:
     """Median of the models in the model confidence set of the errors known at each origin.

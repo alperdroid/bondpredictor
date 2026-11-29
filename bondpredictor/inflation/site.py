@@ -116,6 +116,10 @@ def regime_data(study: dict, store: dict) -> dict:
     weighted = [f"Regime-weighted, worst quarter out ({R.METHOD_LABELS[m]})" for m in R.REGIME_METHODS]
     switch = [n for n in rec.index if "est single model" in n or "Regime best model" in n]
     gain = lambda rel: round(100.0 * (1.0 - float(rel)), 1)
+    # switching to the best model, under every regime definition tested (inflation only, and the macro-financial ones)
+    drv = study.get(("drivers", "recent"))
+    drivers = [] if drv is None else [i for i in drv.index if i.startswith("best model|")]
+    worst = [float(v) for v in rec.loc[switch, "rel"]] + ([] if drv is None else [float(v) for v in drv.loc[drivers, "rel"]])
     out = {"methods": [{"key": m, "label": {"levels": "Thresholds", "hmm": "Hidden Markov", "jump": "Jump model"}[m],
                         "states": list(RS.STATE_LABELS[m])} for m in ("jump", "hmm", "levels")],
            "history": {}, "paths": {}, "now": {},
@@ -123,7 +127,7 @@ def regime_data(study: dict, store: dict) -> dict:
            "findings": {"recent": gain(rec.loc[R.HEADLINE, "rel"]), "long": gain(lon.loc[R.HEADLINE, "rel"]),
                         "wins": int(rec.loc[R.HEADLINE, "wins"]), "cells": int(rec.loc[R.HEADLINE, "cells"]),
                         "regimeRecent": gain(rec.loc[weighted, "rel"].min()), "regimeLong": gain(lon.loc[weighted, "rel"].min()),
-                        "switch": [round(-gain(rec.loc[switch, "rel"].min())), round(-gain(rec.loc[switch, "rel"].max()))],
+                        "switch": [round(-gain(min(worst))), round(-gain(max(worst)))], "definitions": 3 + len(drivers),
                         "longEconomies": list(study["long_codes"])}}
     for c in ECONOMIES:
         out["history"][c] = _series(_history(store, c).loc["1972-01":], 1)

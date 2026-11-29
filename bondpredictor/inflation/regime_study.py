@@ -135,8 +135,13 @@ def left_out(weights: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     return out.T.groupby(level=1).mean().T, avg.T.groupby(level=1).mean().T
 
 
-def run(results: dict, frames: dict[str, pd.DataFrame], history: dict | None = None, n_jobs: int = 4, log=print) -> dict:
-    """Everything the write-up needs.  ``frames``: economy -> real-time data frame; ``history``: pre-2000 backtests."""
+def run(results: dict, frames: dict[str, pd.DataFrame], history: dict | None = None, n_jobs: int = 4, log=print,
+        vix: pd.Series | None = None) -> dict:
+    """Everything the write-up needs.  ``frames``: economy -> real-time data frame; ``history``: pre-2000 backtests.
+
+    ``vix``: the VIX by month (monthly mean), for the regimes built from financial conditions; without it
+    those are built from monetary policy, oil and share prices only.
+    """
     history = load_history() if history is None else history
     full = R.with_history(results, history)
     long_codes = [c for c in ECONOMIES if (c, 3, "ridge") in history]
@@ -247,6 +252,42 @@ def run(results: dict, frames: dict[str, pd.DataFrame], history: dict | None = N
     out["weights"] = weights
     out["left_out"], out["avg_weight"] = left_out(weights)
     out["latest_weights"] = pd.DataFrame({k: W.iloc[-1] for k, W in weights.items()})
+    out.update(run_drivers(full, frames, long_codes, vix, n_jobs))
+    log("regimes from monetary policy, oil, share prices and the VIX")
+    return out
+
+
+def run_drivers(full: dict, frames: dict[str, pd.DataFrame], long_codes, vix: pd.Series | None = None, n_jobs: int = 4) -> dict:
+    """The tests of regimes built from monetary policy, oil, the stock market and the VIX (keys start with ``driver``)."""
+    X = driver_inputs(frames, vix)
+    regs = driver_regimes(X)
+    out = {"driver_regimes": regs, "driver_names": list(regs)}
+    out["driver_now"] = {n: {c: int(r.labels().iloc[-1]) for c, r in by.items()} for n, by in regs.items()}
+    out["driver_from"] = {n: {c: str(r.labels().index.min()) for c, r in by.items()} for n, by in regs.items()}
+    cols = list(regs["macro jump"]["US"].z[-1].columns)
+    out["driver_centres"] = pd.DataFrame(regs["macro jump"]["US"].centres[-1], columns=cols)
+    out["driver_shares"] = pd.DataFrame({c: np.bincount(r.labels().to_numpy(), minlength=3) / len(r.labels())
+                                         for c, r in regs["macro jump"].items()})
+    models = R.POOL + ("ucsv", "ar")
+    for sample, codes in (("recent", ECONOMIES), ("long", long_codes)):
+        spec = SAMPLES[sample]
+        sc, _ = compare_drivers(full, regs, codes, sample, n_jobs)
+        out[("drivers", sample)] = summary(sc, PREVIOUS)
+        rows = {}
+        for name, by in regs.items():
+            cds = [c for c in codes if c in by]
+            dep = pd.DataFrame({h: R.state_dependence(full, by, cds, h, R.POOL, ("ucsv",), start=spec["start"], models=models) for h in HORIZONS})
+            trees = pd.DataFrame({h: R.state_dependence(full, by, cds, h, R.FAMILIES["Linear"], R.FAMILIES["Trees"], start=spec["start"],
+                                                       models=models) for h in HORIZONS})
+            ce = {}
+            for c in cds:
+                for h in HORIZONS:
+                    F, y, _ = R.panel(full, c, h, tuple(spec["members"]) + BENCH)
+                    ce[(c, h)] = R.ceilings(F, y, h, R._hard(by[c].now.reindex(F.index).to_numpy(float)), start=spec["start"])
+            ce = pd.DataFrame(ce).mean(axis=1)
+            rows[name] = {"benchmark": int((dep < 0.05).sum().sum()), "trees": int((trees < 0.05).sum().sum()), "cells": int(dep.notna().sum().sum()),
+                          "hindsight": float(ce["best model by state"]), "hindsight, no regimes": float(ce["best model"])}
+        out[("driver_tests", sample)] = pd.DataFrame(rows).T
     return out
 
 
@@ -310,6 +351,137 @@ def _same(by: dict, what: str) -> str:
     return ", ".join(f"{PLACES[c]} {what.format(v.lower())}" for c, v in by.items())
 
 
+DRIVER_HOW = {
+    "direction": "y/y inflation up or down by more than 0.5 pp over a year, or neither",
+    "policy": "policy (short) rate up or down by more than 0.5 pp over a year, or neither",
+    "policy x direction": "the two above crossed: nine states",
+    "oil": "y/y change in the oil price in local currency, by third of its own earlier history",
+    "stocks": "y/y change in share prices, by third of its own earlier history",
+    "vix": "monthly average of the VIX, by third of its own earlier history (from 1995)",
+    "macro jump": "jump model on inflation's level, change and volatility, the policy-rate change, oil and share prices; three states",
+    "macro jump 4": "the same with four states",
+    "macro hmm": "hidden Markov model on the same six inputs; three states",
+    "macro jump vix": "jump model on the six inputs and the VIX; three states (from 1996)",
+}
+
+
+def _state_name(name: str, k: int | None, by: dict) -> str:
+    """What to call state ``k`` of regime ``name`` in a table."""
+    if k is None:
+        return ""
+    if name in DRIVER_STATES:
+        return DRIVER_STATES[name][k].lower()
+    if name == "policy x direction":
+        return f"{DRIVER_STATES['policy'][k // 3].lower()}, inflation {DRIVER_STATES['direction'][k % 3].lower()}"
+    K = next(iter(by.values())).now.shape[1]
+    return {0: "lowest-inflation state", K - 1: "highest-inflation state"}.get(k, "middle state" if K == 3 else f"state {k + 1} of {K}")
+
+
+def _driver_rows(study: dict, kind: str, sample: str) -> dict:
+    t = study[("drivers", sample)]
+    return {i.split("|")[1]: float(t.loc[i, "rel"]) for i in t.index if i.startswith(kind + "|")}
+
+
+def _driver_answer(study: dict) -> list[str]:
+    if ("drivers", "recent") not in study:
+        return []
+    best = {s: _driver_rows(study, "best model", s) for s in ("recent", "long")}
+    wt = {s: _driver_rows(study, "weighted", s) for s in ("recent", "long")}
+    head = {s: float(study[("drivers", s)].loc[R.HEADLINE, "rel"]) for s in ("recent", "long")}
+    both = [n for n in wt["recent"] if wt["recent"][n] < head["recent"] and wt["long"].get(n, 9) < head["long"]]
+    lo, hi = min(min(v.values()) for v in best.values()), max(max(v.values()) for v in best.values())
+    n = len(best["recent"])
+    return [f"* **Regimes built from monetary policy, oil, the stock market and the VIX do no better.**  A further {n} "
+            f"definitions were tested (inflation rising or falling, policy tightening or easing, the two crossed, oil, share "
+            f"prices, the VIX, and regime models fed with all of them).  Using the best model of the current regime is "
+            f"{100 * (lo - 1):.0f}% to {100 * (hi - 1):.0f}% worse than the median for every one of them.  Weighting the models by "
+            f"their record in the current regime " + (f"beats the adopted rule in both samples for {_list(DRIVER_LABELS[k].lower() for k in both)} only, by a few tenths of a percent." if both
+                                                       else "beats the adopted rule in both samples for none of them.")
+            + "  The models already have oil, interest rates and share prices among their predictors, and the tree models "
+            "already split on them, so a second layer of regimes on top has little left to add (section 5)."]
+
+
+def _driver_section(study: dict, long_names: str) -> list[str]:
+    if ("drivers", "recent") not in study:
+        return []
+    names = study["driver_names"]
+    now, since = study["driver_now"], study["driver_from"]
+    rows = []
+    for n in names:
+        rows.append([DRIVER_LABELS[n], DRIVER_HOW[n], *[_state_name(n, now[n].get(c), study["driver_regimes"][n]) for c in ECONOMIES]])
+    L = ["## 5. Other regimes: monetary policy, oil, the stock market, the VIX", "",
+         "The regimes above are read from inflation alone.  The same tests were run on regimes read from the forces "
+         "behind it.  Each uses only data available at the forecast date; thirds are of a series' own earlier history.  "
+         "The euro-area frame has no share prices, so US prices stand in there.  The VIX is one series for all four "
+         "economies.", "",
+         _md(rows, ["regime", "how it is defined", "US now", "UK now", "Japan now", "euro area now"]), ""]
+    c = study["driver_centres"]
+    sh = study["driver_shares"]
+    label = {"pi": "Inflation (%)", "pi_d12": "Change over a year (pp)", "pi_vol": "Volatility (pp)", "policy": "Policy rate, change over a year (pp)",
+             "oil": "Oil price (y/y, %)", "stocks": "Share prices (y/y, %)"}
+    crow = [[f"State {i + 1}"] + [_fmt(c.iloc[i][k], 1) for k in c.columns] + [f"{100 * sh.loc[i].mean():.0f}%"] for i in range(len(c))]
+    L += ["State centres of the six-input jump model, latest estimate (share of months: average of the four economies):", "",
+          _md(crow, ["state"] + [label[k] for k in c.columns] + ["share of months"]), "",
+          "It finds a calm state, a state of falling inflation with policy easing and oil falling, and a state of high and "
+          "rising inflation with policy tightening and oil rising: the same three as the model fed with inflation alone.", "",
+          "RMSE relative to the median of the 13 models (below 1 is better), 2000–2026 for the four economies and "
+          f"1980–2026 for {long_names}.  \"Best model of the regime\": switch each month to the model with the best record in "
+          "months of the current regime.  \"Weights by regime record\": the adopted rule, each model scored on that "
+          "record.  \"Bias correction\": the adopted forecast plus its own average past error in the current regime.  The "
+          "last two columns are for 2000–2026: the number of economy-horizon cells in which a test finds that the models' "
+          "accuracy against the trend benchmark depends on the regime (5% level), and what choosing each regime's best "
+          "model with hindsight would have scored.", ""]
+    rec, lon = study[("drivers", "recent")], study[("drivers", "long")]
+    tests = study[("driver_tests", "recent")]
+    get = lambda t, key: _fmt(float(t.loc[key, "rel"])) if key in t.index else ""
+    rows = [["No regimes", get(rec, "Best single model (whole record)"), get(lon, "Best single model (whole record)"),
+             "**" + get(rec, R.HEADLINE) + "**", "**" + get(lon, R.HEADLINE) + "**", get(rec, "Bias-corrected, no regimes"),
+             get(lon, "Bias-corrected, no regimes"), "", _fmt(float(tests["hindsight, no regimes"].iloc[0]))]]
+    for n in names:
+        rows.append([DRIVER_LABELS[n], get(rec, f"best model|{n}"), get(lon, f"best model|{n}"), get(rec, f"weighted|{n}"), get(lon, f"weighted|{n}"),
+                     get(rec, f"bias-corrected|{n}"), get(lon, f"bias-corrected|{n}"),
+                     f"{int(tests.loc[n, 'benchmark'])} of {int(tests.loc[n, 'cells'])}", _fmt(float(tests.loc[n, "hindsight"]))])
+    best = {s: _driver_rows(study, "best model", s) for s in ("recent", "long")}
+    own = {s: _driver_rows(study, "best model, own record only", s) for s in ("recent", "long")}
+    wt = {s: _driver_rows(study, "weighted", s) for s in ("recent", "long")}
+    head = {s: float(study[("drivers", s)].loc[R.HEADLINE, "rel"]) for s in ("recent", "long")}
+    simple = [n for n in ("oil", "stocks", "vix") if n in tests.index]
+    top = min(wt["long"], key=wt["long"].get)
+    bias = {smp: _driver_rows(study, "bias-corrected", smp) for smp in ("recent", "long")}
+    bias_worse = all(v > head[smp] for smp in bias for v in bias[smp].values())
+    dep_bits = [f"{int(tests.loc[n, 'benchmark'])} of {int(tests.loc[n, 'cells'])} cells for {'the VIX' if n == 'vix' else 'the ' + DRIVER_LABELS[n].lower()}"
+                for n in simple]
+    L += [_md(rows, ["regime", "best model of the regime, 2000–", "1980–", "weights by regime record, 2000–", "1980–",
+                     "bias correction, 2000–", "1980–", "accuracy depends on regime", "best model per regime, hindsight"]), "",
+          f"* **Applying the best model of each regime loses everywhere.**  It is {100 * (min(best['recent'].values()) - 1):.0f}% to "
+          f"{100 * (max(best['recent'].values()) - 1):.0f}% worse than the median since 2000 and {100 * (min(best['long'].values()) - 1):.0f}% to "
+          f"{100 * (max(best['long'].values()) - 1):.0f}% worse since 1980.  Judging each model only on its record inside the regime, "
+          f"with no weight on its overall record, does not help ({100 * (min(own['recent'].values()) - 1):.0f}% to "
+          f"{100 * (max(own['recent'].values()) - 1):.0f}% worse since 2000).",
+          f"* **Hindsight says the opposite, and that is the trap.**  Picking each regime's best model after the fact would "
+          f"have beaten the median by {100 * (1 - float(tests['hindsight'].max())):.0f}% to {100 * (1 - float(tests['hindsight'].min())):.0f}%, "
+          f"most with the nine-state regime, which has the most states to fit.  In real time the same choice loses.  With "
+          f"13 models whose errors are 0.84 correlated, the best model of a regime's past months is mostly the luckiest one.",
+          f"* **Weighting by regime record matches the adopted rule and does not beat it.**  Since 2000 the range is "
+          f"{_fmt(min(wt['recent'].values()))} to {_fmt(max(wt['recent'].values()))} against {_fmt(head['recent'])}; since 1980 it is "
+          f"{_fmt(min(wt['long'].values()))} to {_fmt(max(wt['long'].values()))} against {_fmt(head['long'])}.  "
+          f"{DRIVER_LABELS[top]} regimes do best since 1980 ({_fmt(wt['long'][top])}) and are "
+          f"{'ahead' if wt['recent'][top] < head['recent'] else 'behind'} since 2000 ({_fmt(wt['recent'][top])}).",
+          f"* **Oil, share prices and the VIX do not separate the models.**  The test finds regime-dependent accuracy in "
+          f"{_list(dep_bits)}.  "
+          f"Monetary policy and the multi-input regime models do somewhat better, about as well as the inflation-only regimes of section 3.",
+          "* **Correcting the forecast's bias by regime does not work either.**  Adding the forecast's average past error in "
+          "the current regime makes it worse than the adopted rule for every definition"
+          + (" in both samples" if bias_worse else " since 2000") + ".  Large one-sided misses (2008–09, 2021–23) teach a "
+          "correction that is applied after they have stopped.",
+          "* **Why so little is left.**  Oil, interest rates and share prices are already predictors in every model, and the "
+          "tree models split on them; the macroeconomic random forest lets its coefficients change with exactly such "
+          "states.  The regime information is used once inside the models.  Using it a second time, to choose between "
+          "them, mostly adds noise.  The VIX is the one input the models do not have, and its regimes neither separate "
+          "the models nor predict the forecast's errors.", ""]
+    return L
+
+
 def render(study: dict, japan_margin: float | None = None) -> str:
     """The write-up of ``run``'s results, in Markdown.  ``japan_margin``: Japan's headline RMSE relative to the rule's."""
     rec, lon = study[("compare", "recent", True)], study[("compare", "long", True)]
@@ -357,6 +529,7 @@ def render(study: dict, japan_margin: float | None = None) -> str:
          f"differences are small and change sign between samples.  Three reasons: the same regime label has "
          f"meant opposite things (high inflation persisted in the 1970s and reversed in 2022–23); high-inflation "
          f"episodes are few; and a forecast's error is known only when its target month is published, 3 to 24 months later.",
+         *_driver_answer(study),
          f"* **Switching is the wrong way to shift.**  Moving to the single model with the best record costs "
          f"{100 * (min(rec.loc[switch, 'rel']) - 1):.0f}% to {100 * (max(rec.loc[switch, 'rel']) - 1):.0f}% of accuracy, "
          f"with or without regimes.  The method that works is gradual: all models keep a say, weights move slowly "
@@ -516,7 +689,8 @@ def render(study: dict, japan_margin: float | None = None) -> str:
     # ---- weights
     lo, latest = study["left_out"], study["latest_weights"]
     rows = [[MODEL_NAMES[m]] + [f"{100 * lo.loc[m, h]:.0f}%" for h in HORIZONS] for m in lo.index]
-    L += ["## 5. Which models are left out", "",
+    L += _driver_section(study, long_names)
+    L += ["## 6. Which models are left out", "",
           "Share of forecast dates since 2000 at which a model was among the dropped quarter, averaged over the four economies:", "",
           _md(rows, ["model"] + [f"{h} months" for h in HORIZONS]), "",
           "BART is out nearly always at short horizons and two-thirds of the time at long ones.  No change is mostly "
@@ -532,7 +706,7 @@ def render(study: dict, japan_margin: float | None = None) -> str:
                         f"largest weight {MODEL_NAMES[top].lower()} ({100 * w[top]:.0f}%)")
         L += [f"* {NAMES[c]}.  " + "; ".join(bits) + "."]
     # ---- error size
-    L += ["", "## 6. What the regime does tell you: the size of the error", "",
+    L += ["", "## 7. What the regime does tell you: the size of the error", "",
           "RMSE of the adopted combination in percentage points, by the hidden Markov state at the forecast date:", ""]
     for sample, title in (("recent", "2000–2026, four economies"), ("long", f"1980–2026, {long_names}")):
         t = study[("error_size", sample)]
@@ -574,3 +748,114 @@ def render(study: dict, japan_margin: float | None = None) -> str:
           "Stock and Watson (2004), Combination forecasts of output growth in a seven-country data set, *Journal of Forecasting*.  "
           "Stock and Watson (2007), Why has U.S. inflation become harder to forecast?, *Journal of Money, Credit and Banking*.", ""]
     return "\n".join(L)
+
+
+# ------------------------------------------------------------------ regimes from monetary policy, oil, stocks and the VIX
+
+POLICY = {"US": "fedfunds_d12", "UK": "policy_rate_d12", "JP": "call_rate_d12", "EA": "euribor3m_d12"}  # 12-month change, pp
+STOCKS_FROM = {"EA": "US"}  # the euro-area frame has no share prices: the US series stands in
+DRIVER_LABELS = {
+    "direction": "Inflation direction", "policy": "Monetary policy", "policy x direction": "Monetary policy and inflation direction",
+    "oil": "Oil price", "stocks": "Stock market", "vix": "VIX", "macro jump": "Jump model, six macro-financial inputs",
+    "macro jump 4": "Jump model, six inputs, four states", "macro hmm": "Hidden Markov model, six macro-financial inputs",
+    "macro jump vix": "Jump model, seven inputs with the VIX",
+}
+DRIVER_STATES = {
+    "direction": ("Falling", "Steady", "Rising"), "policy": ("Easing", "On hold", "Tightening"),
+    "oil": ("Lowest third", "Middle third", "Highest third"), "stocks": ("Lowest third", "Middle third", "Highest third"),
+    "vix": ("Lowest third", "Middle third", "Highest third"),
+}
+MOVE = 0.5  # pp over 12 months: inflation counts as rising or falling, policy as tightening or easing, beyond this
+
+
+def _one_hot(state: pd.Series, K: int) -> R.Regimes:
+    s = state.dropna().astype(int)
+    return R.Regimes(pd.DataFrame(np.eye(K)[s.to_numpy()], index=s.index, columns=range(K)))
+
+
+def by_sign(x: pd.Series, move: float = MOVE) -> pd.Series:
+    """0 below ``-move``, 2 above ``move``, 1 between (NaN where ``x`` is missing)."""
+    return pd.Series(np.where(x.isna(), np.nan, np.where(x > move, 2.0, np.where(x < -move, 0.0, 1.0))), index=x.index)
+
+
+def by_tercile(x: pd.Series, min_obs: int = 60) -> pd.Series:
+    """Which third of its own earlier history each value falls in (0, 1, 2), using earlier months only."""
+    lo = x.expanding(min_obs).quantile(1 / 3).shift(1)
+    hi = x.expanding(min_obs).quantile(2 / 3).shift(1)
+    return pd.Series(np.where(x.isna() | lo.isna(), np.nan, np.where(x > hi, 2.0, np.where(x < lo, 0.0, 1.0))), index=x.index)
+
+
+def driver_inputs(frames: dict[str, pd.DataFrame], vix: pd.Series | None = None, start: str = R.REGIME_START) -> dict[str, pd.DataFrame]:
+    """Per economy: inflation's level, change and volatility, the policy-rate change, oil and stock-price growth, the VIX.
+
+    All as known at each origin.  The policy rate and share prices are carried forward up to two months
+    where the latest month is not yet published.
+    """
+    out = {}
+    for c, f in frames.items():
+        src = frames[STOCKS_FROM.get(c, c)]
+        x = pd.DataFrame({"pi": f["pi"], "pi_d12": f["pi_d12"], "pi_vol": f["pi_vol"], "policy": f[POLICY[c]].ffill(limit=2),
+                          "oil": f["oil_yoy"], "stocks": src["stocks_yoy"].reindex(f.index).ffill(limit=2)})
+        if vix is not None:
+            x["vix"] = vix.reindex(f.index).ffill(limit=1)
+        out[c] = x.loc[pd.Period(start, "M"):]
+    return out
+
+
+def driver_regimes(inputs: dict[str, pd.DataFrame], first: str = R.REGIME_FIRST, estimated: bool = True) -> dict[str, dict[str, R.Regimes]]:
+    """Regimes from one driver at a time, from two crossed, and from models of all of them: name -> economy -> regimes."""
+    cut = pd.Period(first, "M")
+    out = {k: {} for k in ("direction", "policy", "policy x direction", "oil", "stocks")}
+    has_vix = all("vix" in x for x in inputs.values())
+    if has_vix:
+        out["vix"] = {}
+    for c, x in inputs.items():
+        direction, policy = by_sign(x["pi_d12"]), by_sign(x["policy"])
+        out["direction"][c] = _one_hot(direction.loc[cut:], 3)
+        out["policy"][c] = _one_hot(policy.loc[cut:], 3)
+        out["policy x direction"][c] = _one_hot((3 * policy + direction).loc[cut:], 9)
+        out["oil"][c] = _one_hot(by_tercile(x["oil"]).loc[cut:], 3)
+        out["stocks"][c] = _one_hot(by_tercile(x["stocks"]).loc[cut:], 3)
+        if has_vix:
+            out["vix"][c] = _one_hot(by_tercile(x["vix"]).loc[cut:], 3)
+    if estimated:
+        six = {c: x[["pi", "pi_d12", "pi_vol", "policy", "oil", "stocks"]].dropna() for c, x in inputs.items()}
+        out["macro jump"] = R.identify(six, "jump", first="1980-01")
+        out["macro jump 4"] = R.identify(six, "jump", first="1980-01", K=4)
+        out["macro hmm"] = R.identify(six, "hmm", first="1980-01")
+        if has_vix:
+            seven = {c: x[["pi", "pi_d12", "pi_vol", "policy", "oil", "stocks", "vix"]].dropna() for c, x in inputs.items()}
+            out["macro jump vix"] = R.identify(seven, "jump", first="1996-01")
+    return out
+
+
+def _driver_cell(results, regs, c, h, members, start, splits):
+    F, y, rw = R.panel(results, c, h, tuple(members) + BENCH)
+    E2 = R.squared_errors(F, y)
+    whole = R.past_scores(E2, h, window=None)
+    S = {PREVIOUS: R.median(F[[m for m in members if m in F]]), R.HEADLINE: R.inverse_mse(F, whole, share=R.TRIM_SHARE),
+         "Best single model (whole record)": R.best_model(F, whole)}
+    for name, by in regs.items():
+        if c not in by:
+            continue
+        st = by[c].aligned(F.index)
+        soft = R.past_scores(E2, h, window=None, states=st)
+        own = R.past_scores(E2, h, window=None, states=st, shrink=1e-6)
+        S[f"best model|{name}"] = R.best_model(F, soft)
+        S[f"best model, own record only|{name}"] = R.best_model(F, own)
+        S[f"weighted|{name}"] = R.inverse_mse(F, soft, share=R.TRIM_SHARE)
+        S[f"trimmed median|{name}"] = R.trimmed_median(F, soft)
+        S[f"bias-corrected|{name}"] = R.bias_corrected(S[R.HEADLINE], y, h, st)
+    S["Bias-corrected, no regimes"] = R.bias_corrected(S[R.HEADLINE], y, h)
+    S = pd.DataFrame(S)
+    return (c, h), R.score(S, y, rw, h, start=start, splits=splits), S
+
+
+def compare_drivers(results: dict, regs: dict, codes, sample: str, n_jobs: int = 4):
+    """Like ``compare``, for the rules that shift with a driver regime: ({cell: scores}, {cell: forecasts})."""
+    from joblib import Parallel, delayed
+
+    spec = SAMPLES[sample]
+    out = Parallel(n_jobs=n_jobs)(delayed(_driver_cell)(results, regs, c, h, spec["members"], spec["start"], spec["splits"])
+                                  for c in codes for h in HORIZONS if (c, h, "ridge") in results)
+    return {k: s for k, s, _ in out}, {k: f for k, _, f in out}
