@@ -85,7 +85,7 @@ def _jobs(frames, specs, countries, horizons, kw):
 
 
 def cmd_backtest(args):
-    from .backtest import model_zoo, run_jobs
+    from .backtest import BENCHMARK_MODELS, model_zoo, run_jobs
     from .panel import panel_zoo
 
     store = load_frames(args)
@@ -101,12 +101,12 @@ def cmd_backtest(args):
     if args.base_offset is not None:  # forecast relative to the base-effect path at these horizons (benchmarks excepted)
         from dataclasses import replace
 
-        specs = [s if s.name in ("rw", "ucsv", "ar") else replace(s, base_horizons=tuple(args.base_offset)) for s in specs]
+        specs = [s if s.name in BENCHMARK_MODELS else replace(s, base_horizons=tuple(args.base_offset)) for s in specs]
     if args.cap is not None:  # net out announced energy price changes (UK), benchmarks excepted
         from dataclasses import replace
 
         on = tuple(args.horizons) if args.cap == "on" else ()
-        specs = [s if s.name in ("rw", "ucsv", "ar") else replace(s, cap_horizons=on) for s in specs]
+        specs = [s if s.name in BENCHMARK_MODELS else replace(s, cap_horizons=on) for s in specs]
     jobs = _jobs(frames, specs, args.countries, args.horizons, {**kw, "explain": True})
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -536,6 +536,56 @@ def cmd_regimes(args):
     print(f"wrote {out}, {out.with_suffix('.csv')} and {res_dir / 'regimes.pkl'}")
 
 
+def cmd_sarima(args):
+    """Seasonal ARIMA benchmark (sarima.py) for every economy and horizon, from 1972 where the data allow."""
+    from .sarima import AIRLINE, ORDERS, run_all
+
+    out = Path(args.out)
+    if args.study:  # compare with the other benchmarks; the rule for the weighted combination's pool
+        from .regime_study import load_history
+        from .sarima_study import render, study
+
+        sar = pd.read_pickle(out / "sarima.pkl")
+        air = pd.read_pickle(out / "airline.pkl") if (out / "airline.pkl").exists() else None
+        S = study(pd.read_pickle(Path(args.results) / "results.pkl"), load_history(), sar, air)
+        Path(args.report).write_text(render(S))
+        for k, t in S["tabs"].items():
+            print(k, t.groupby(level=1).mean().round(3).to_string(), sep="\n")
+        print("pool rule:", S["pool"], "->", "adopt" if S["adopt"] else "not adopted")
+        print(f"wrote {args.report}")
+        return
+    store = load_frames(args)
+    frames = {c: store["frames"][c] for c in args.countries}
+    t0 = time.time()
+    name = "airline" if args.airline else "sarima"
+    res = run_all(frames, tuple(args.horizons), {c: args.start for c in frames} | {"EA": args.start_ea},
+                  n_jobs=args.jobs, log=lambda m: print(f"[{time.time() - t0:6.0f}s] {m}", flush=True),
+                  orders=(AIRLINE,) if args.airline else ORDERS, name=name)
+    out.mkdir(parents=True, exist_ok=True)
+    pd.to_pickle(res, out / f"{name}.pkl")
+    print(f"wrote {out / f'{name}.pkl'} ({len(res)} series)")
+
+
+def cmd_ranges(args):
+    """80% ranges: the current empirical ones against GARCH- and EWMA-scaled ones (garch.py)."""
+    from .garch import compare, decide, garch_scales, headline_series, render
+
+    store = load_frames(args)
+    res_dir = Path(args.results)
+    results = with_combined(with_weighted(pd.read_pickle(res_dir / "results.pkl")), res_dir)
+    series = headline_series(results, tuple(args.countries))
+    scales = {k: {c: garch_scales(store["frames"][c][0], (3, 6, 12, 24), start=args.start, kind=k)
+                  for c in args.countries} for k in ("garch", "ewma")}
+    pd.to_pickle(scales, res_dir / "ranges_scales.pkl")
+    table = compare(series, scales)
+    verdict = decide(table)
+    heads = {k: r["head"].iloc[0] for k, r in series.items()}
+    Path(args.report).write_text(render(table, verdict, heads))
+    print(verdict["avg"].round(3).to_string())
+    print("rule:", "adopt" if verdict["adopt"] else "keep the current ranges", f"(score {verdict['score_ok']}, coverage {verdict['coverage_ok']})")
+    print(f"wrote {args.report}")
+
+
 def cmd_caps(args):
     """The UK energy-price-cap study (cap_study.py): backtest with and without the offset, docs/inflation_caps.md."""
     from dataclasses import replace
@@ -724,6 +774,24 @@ def build_parser():
     pl.add_argument("--max-age", type=float, default=7.0)
     pl.add_argument("--out", default="output/inflation/pilot")
     pl.set_defaults(func=cmd_pilot)
+
+    sa = sub.add_parser("sarima", parents=[common], help="seasonal ARIMA benchmark, every economy and horizon")
+    sa.add_argument("--horizons", nargs="+", type=int, default=[3, 6, 12, 24])
+    sa.add_argument("--start", default="1972-01", help="first origin (US, UK, Japan)")
+    sa.add_argument("--start-ea", default="2001-01", help="first origin, euro area")
+    sa.add_argument("--jobs", type=int, default=4)
+    sa.add_argument("--airline", action="store_true", help="the airline model (0,1,1)(0,1,1)12 only, as a check")
+    sa.add_argument("--study", action="store_true", help="compare the stored runs and write --report")
+    sa.add_argument("--results", default="output/inflation")
+    sa.add_argument("--report", default="docs/inflation_sarima.md")
+    sa.add_argument("--out", default="output/inflation/sarima")
+    sa.set_defaults(func=cmd_sarima)
+
+    rn = sub.add_parser("ranges", parents=[common], help="80% ranges: current against GARCH-scaled")
+    rn.add_argument("--results", default="output/inflation")
+    rn.add_argument("--start", default="1999-01", help="first origin of the volatility scales")
+    rn.add_argument("--report", default="docs/inflation_ranges.md")
+    rn.set_defaults(func=cmd_ranges)
 
     cs = sub.add_parser("caps", parents=[common], help="UK energy price cap: backtest with and without the offset")
     cs.add_argument("--results", default="output/inflation")

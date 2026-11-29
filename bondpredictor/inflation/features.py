@@ -228,6 +228,8 @@ def build_frame(data: InflationData, code: str, horizons=HORIZONS) -> tuple[pd.D
         caps = cap_columns(frame.index, c.cap_file, cd.caps, cd.cpi, horizons, cpi_lag)
         for col in caps.columns:
             frame[col] = caps[col].where(frame["pi"].notna())
+    # 100 x log CPI, not a feature: the seasonal ARIMA benchmark models the price level (sarima.py).
+    frame["logp"] = (100.0 * np.log(cd.cpi.where(cd.cpi > 0))).reindex(frame.index)
     frame.attrs["country"] = code
     return frame, groups
 

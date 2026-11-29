@@ -44,7 +44,7 @@ SHORT = {
 
 
 def family(m: str) -> str:
-    if m in ("rw", "ucsv", "ar"):
+    if m in ("rw", "ucsv", "ar", "sarima"):
         return "benchmark"
     if m in ("ridge", "adalasso", "enet", "di", "3prf", "csr", "panel:ridge"):
         return "linear"

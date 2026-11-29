@@ -311,7 +311,7 @@ States, United Kingdom, Japan and the euro area**.  Everything is built from
 public data.
 
 ```
-pip install -e ".[dev,ml,excel]"            # + ".[deep,foundation]" for the tier-2 models
+pip install -e ".[dev,ml,excel,econometrics]"  # + ".[deep,foundation]" for the tier-2 models
 python -m bondpredictor.inflation build                  # download + feature frames -> data/processed/inflation.pkl
 python -m bondpredictor.inflation backtest --jobs 4      # tier 1: benchmarks + econometric ML, all horizons, pooled models
 python -m bondpredictor.inflation robustness --jobs 4    # seeds, fixed hyperparameters, rolling window, post-1985 sample

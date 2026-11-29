@@ -8,12 +8,13 @@ import pandas as pd
 from .evaluation import (NONLINEAR_ML, SUBPERIODS, add_ensembles, common_sample, density_table, score_table,
                          subperiod_table)
 
-ORDER = ["rw", "ucsv", "ar", "ridge", "adalasso", "enet", "di", "3prf", "csr", "krr", "rf", "lgbm", "mrf", "bart",
+ORDER = ["rw", "ucsv", "ar", "sarima", "ridge", "adalasso", "enet", "di", "3prf", "csr", "krr", "rf", "lgbm", "mrf", "bart",
          "hnn", "mlp", "panel:ridge", "panel:lgbm", "panel:mrf", "panel:bart", "panel:hnn",
          "ens:ml", "ens:ml+ucsv", "ens:median", "ens:weighted", "ens:combined", "fm:chronos_bolt", "fm:chronos2", "fm:chronos2_cov", "fm:timesfm25",
          "fm:timesfm3", "fm:timesfm3_cov", "deep:nhits", "deep:patchtst", "deep:tide", "deep:lstm"]
 LABELS = {
     "rw": "Random walk (no change)", "ucsv": "UCSV (Stock-Watson)", "ar": "AR-type, own inflation only",
+    "sarima": "Seasonal ARIMA (Box-Jenkins)",
     "ridge": "Ridge", "adalasso": "Adaptive lasso", "enet": "Elastic net", "di": "Diffusion index (PCA)",
     "3prf": "Three-pass regression filter", "csr": "Complete subset regression", "krr": "Kernel ridge (RBF)",
     "rf": "Random forest", "lgbm": "Gradient boosting (LightGBM)", "mrf": "Macroeconomic random forest",

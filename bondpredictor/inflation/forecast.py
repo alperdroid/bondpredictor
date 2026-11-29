@@ -9,7 +9,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .backtest import model_zoo, run_jobs
+from .backtest import BENCHMARK_MODELS, model_zoo, run_jobs
 from .evaluation import NONLINEAR_ML
 
 
@@ -43,7 +43,7 @@ def latest_forecasts(frames: dict, horizons, n_jobs: int = 1) -> pd.DataFrame:
             ens.append({**base, "model": "ens:ml", "forecast": f[ml].mean()})
             if "ucsv" in f:
                 ens.append({**base, "model": "ens:ml+ucsv", "forecast": 0.5 * f[ml].mean() + 0.5 * f["ucsv"]})
-        others = [m for m in f.index if m not in ("rw", "ucsv", "ar")]
+        others = [m for m in f.index if m not in BENCHMARK_MODELS]
         ens.append({**base, "model": "ens:median", "forecast": float(np.median(f[others]))})
     out = pd.concat([out, pd.DataFrame(ens)], ignore_index=True)
     return out.sort_values(["country", "horizon", "model"]).reset_index(drop=True)

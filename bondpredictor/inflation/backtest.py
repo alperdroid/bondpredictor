@@ -45,6 +45,10 @@ def make_model(name: str, horizon: int, **kw):
     return registry[name](horizon=horizon, **kw)
 
 
+# Benchmarks: univariate, no predictors, no target offsets, outside the medians of the ML models.
+BENCHMARK_MODELS = ("rw", "ucsv", "ar", "sarima")
+
+
 @dataclass
 class Spec:
     name: str
@@ -133,6 +137,10 @@ def run_backtest(frame: pd.DataFrame, groups: dict[str, str], h: int, spec: Spec
                  end: str | None = None, min_train: int = 120, min_hist: int = 60,
                  explain: bool = False) -> pd.DataFrame:
     """One row per origin: ``forecast``, ``rw``, ``actual`` (NaN until realised) and diagnostics."""
+    if spec.model == "sarima":  # fitted on the price level, not on the predictors (sarima.py)
+        from .sarima import sarima_backtest
+
+        return sarima_backtest(frame, (h,), start, end, train_start=spec.train_start, min_train=min_train)[h]
     X, g, pi, tgt = design(frame, groups, h)
     if spec.features is not None:
         X = X[[c for c in spec.features if c in X]]
@@ -216,6 +224,7 @@ def model_zoo(tier: int = 1) -> list[Spec]:
         Spec("rw", "rw", refit_every=1),
         Spec("ucsv", "ucsv", refit_every=1),
         Spec("ar", "ols", features=AR_FEATURES, refit_every=1),
+        Spec("sarima", "sarima", refit_every=1),
         Spec("ridge", "ridge", refit_every=1),
         Spec("adalasso", "adalasso", refit_every=12),
         Spec("enet", "enet", refit_every=12),
@@ -231,9 +240,9 @@ def model_zoo(tier: int = 1) -> list[Spec]:
         Spec("mlp", "mlp", refit_every=12),
     ]
     # The ML models forecast two years ahead relative to headline moved towards core; benchmarks stay as they are.
-    specs = [s if s.name in ("rw", "ucsv", "ar") else replace(s, anchor_horizons=ANCHOR_HORIZONS) for s in specs]
+    specs = [s if s.name in BENCHMARK_MODELS else replace(s, anchor_horizons=ANCHOR_HORIZONS) for s in specs]
     specs = [replace(s, base_horizons=BASE_HORIZONS.get(s.name, ()),
-                     cap_horizons=() if s.name in ("rw", "ucsv", "ar") else CAP_HORIZONS) for s in specs]
+                     cap_horizons=() if s.name in BENCHMARK_MODELS else CAP_HORIZONS) for s in specs]
     return [s for s in specs if s.tier <= tier]
 
 

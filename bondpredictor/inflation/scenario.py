@@ -30,11 +30,11 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from .backtest import design, fit_at, model_zoo, target_offset
+from .backtest import BENCHMARK_MODELS, design, fit_at, model_zoo, target_offset
 
 ECONOMIES = ("US", "UK", "JP", "EA")
 # The ensemble's members: every tier-1 country model except the benchmarks.
-MODELS = tuple(s.name for s in model_zoo(1) if s.name not in ("rw", "ucsv", "ar"))
+MODELS = tuple(s.name for s in model_zoo(1) if s.name not in BENCHMARK_MODELS)
 
 
 def _same(*cols: str) -> dict[str, dict[str, float]]:

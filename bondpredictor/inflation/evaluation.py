@@ -26,7 +26,7 @@ from ..robustness import diebold_mariano, stationary_bootstrap_indices
 
 # Fixed in advance (not chosen by out-of-sample results).
 NONLINEAR_ML = ("krr", "rf", "lgbm", "mrf", "bart", "hnn")
-BENCHMARKS = ("rw", "ucsv", "ar")
+BENCHMARKS = ("rw", "ucsv", "ar", "sarima")
 
 SUBPERIODS = {
     "2000-07": ("2000-01", "2007-12"),
