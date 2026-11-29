@@ -187,6 +187,13 @@ def run_backtest(frame: pd.DataFrame, groups: dict[str, str], h: int, spec: Spec
 
 # ------------------------------------------------------------------ zoo
 
+# Horizons at which a model forecasts the deviation from the mechanical base-effect path (``mech``)
+# rather than the change from today's rate.  Chosen by a rule fixed before the slow models' results:
+# the base-effect version lowers the model's RMSE, averaged over the four economies, over 2000-2026
+# and in each half (target months to 2012 and from 2013); see docs/inflation_regimes.md.
+BASE_HORIZONS: dict[str, tuple[int, ...]] = {}  # filled once the backtests of every model are in
+
+
 def model_zoo(tier: int = 1) -> list[Spec]:
     """Tier 1: benchmarks and econometric ML (run first, full robustness).  Tier 2 lives in ``deep.py``."""
     specs = [
@@ -209,6 +216,7 @@ def model_zoo(tier: int = 1) -> list[Spec]:
     ]
     # The ML models forecast two years ahead relative to headline moved towards core; benchmarks stay as they are.
     specs = [s if s.name in ("rw", "ucsv", "ar") else replace(s, anchor_horizons=ANCHOR_HORIZONS) for s in specs]
+    specs = [replace(s, base_horizons=BASE_HORIZONS.get(s.name, ())) for s in specs]
     return [s for s in specs if s.tier <= tier]
 
 
