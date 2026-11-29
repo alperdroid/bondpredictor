@@ -502,7 +502,7 @@ Further results:
   the UK and Japan, whose backtests were extended back to 1972 for this
   (`results/inflation/history/`).  After the base-effect fix below, which
   improved the median as much as the weighted combination at 3 and 6 months,
-  the gain is 0.9% and 1.6%, all of it at 12 and 24 months; the rule still
+  the gain is 1.1% and 1.7%, all of it at 12 and 24 months; the rule still
   passes.  It is the headline in the UK, Japan and, beyond 6 months, the euro
   area, and the yardstick the other headlines have to beat.  Judged on the
   last five years instead of the whole record, the gain shrinks to nearly
