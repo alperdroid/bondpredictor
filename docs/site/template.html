@@ -221,7 +221,20 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: 0.45; }
 .ro-arrow { font-size: 1.6rem; color: var(--ink-3); padding-bottom: 6px; }
 .delta-pill { font: 600 0.9rem var(--font-mono); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rule); background: var(--paper-2); margin-bottom: 6px; }
 .agree { font-size: 0.875rem; color: var(--ink-2); }
-.rw-bars svg .hit { cursor: ns-resize; }
+.rw-bars svg .hit { cursor: ns-resize; touch-action: none; }
+@media (min-width: 901px) { .rw-out { position: sticky; top: 76px; } }
+.rw-table { border-collapse: collapse; width: 100%; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.rw-table th, .rw-table td { padding: 3px 3px; text-align: right; vertical-align: top; }
+.rw-table th:first-child, .rw-table td:first-child { text-align: left; white-space: nowrap; padding-top: 8px; color: var(--ink-2); }
+.rw-table thead th { font: 500 0.66rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); padding-bottom: 6px; padding-top: 0; }
+.rw-table thead th button { all: unset; cursor: pointer; border-bottom: 1px dotted var(--ink-3); }
+.rw-table thead th.sel button { color: var(--ink); border-bottom: 2px solid var(--ink); }
+.rw-in { box-sizing: border-box; width: 100%; min-width: 0; max-width: 92px; font: 500 0.8rem var(--font-mono); padding: 5px 6px; border: 1px solid var(--rule);
+  border-radius: 6px; background: var(--card); color: var(--ink); text-align: right; }
+.rw-in:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.rw-in.on { border-color: var(--heat); box-shadow: inset 0 0 0 1px var(--heat); color: var(--heat); }
+.rw-hint { display: block; font: 0.64rem var(--font-mono); color: var(--ink-3); margin-top: 2px; white-space: nowrap; }
+.rw-na { display: inline-block; padding-top: 6px; color: var(--ink-3); }
 .rw-bars svg .hit:focus { outline: none; }
 .rw-bars svg .focus-ring.on { stroke: var(--ink); stroke-width: 1.5; }
 .rw-now { font-size: 0.9rem; color: var(--ink-2); }
@@ -376,27 +389,32 @@ footer .wrap { padding-block: 22px 40px; display: flex; flex-wrap: wrap; gap: 8p
         <div>
           <p class="eyebrow">Past prices</p>
           <h2>What if prices had been different?</h2>
-          <p class="intro">Change what core prices, household energy prices or oil did in any of the last 12 months, and see what the same models would forecast today from that history. Drag a bar, or select it and use the arrow keys.</p>
+          <p class="intro">Change what core prices, household energy prices or oil did in any of the last 12 months, and see what the same models would forecast today from that history. Type any month's value in the table, or drag a bar in the chart.</p>
         </div>
         <div class="seg" id="rw-h" role="group" aria-label="Horizon"></div>
       </div>
       <div class="lab-grid">
         <div class="panel stack">
-          <div class="stack" style="gap:10px">
-            <span class="ctl-label">Ready-made histories</span>
-            <div class="chips" id="rw-presets"></div>
-            <p class="preset-blurb" id="rw-blurb"></p>
+          <div class="stack" style="gap:8px">
+            <span class="ctl-label">Monthly change, %: type your own</span>
+            <div class="tbl-wrap"><table class="rw-table" id="rw-table"></table></div>
+            <p class="small muted" id="rw-table-note"></p>
           </div>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="reset" id="rw-reset" type="button">Back to actual prices</button><span class="rw-edits" id="rw-edits"></span></div>
           <div class="stack" style="gap:10px">
-            <span class="ctl-label">Prices to edit</span>
+            <span class="ctl-label">Chart of one series (drag a bar)</span>
             <div class="seg" id="rw-series" role="group" aria-label="Price series"></div>
             <div class="chart rw-bars" id="rw-bars"></div>
             <p class="rw-edits" id="rw-sel" aria-live="polite"></p>
             <p class="small muted" id="rw-note"></p>
           </div>
-          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="reset" id="rw-reset" type="button">Back to actual prices</button><span class="rw-edits" id="rw-edits"></span></div>
+          <div class="stack" style="gap:10px">
+            <span class="ctl-label">Shortcuts: fill in a whole history</span>
+            <div class="chips" id="rw-presets"></div>
+            <p class="preset-blurb" id="rw-blurb"></p>
+          </div>
         </div>
-        <div class="panel stack">
+        <div class="panel stack rw-out">
           <p class="ctl-label" id="rw-when"></p>
           <div class="readout">
             <div class="ro"><span class="ro-label">Forecast now</span><span class="ro-val base" id="rw-base"></span></div>
@@ -1084,10 +1102,11 @@ function renderRwBars() {
   months.forEach((m, i) => {
     const d = rwDate(m), cx = x(m) + x.bandwidth() / 2;
     f.g.append("text").attr("x", cx).attr("y", f.ih + 14).attr("text-anchor", "middle").attr("font-size", 10).attr("fill", "var(--ink-3)").text(MONTHS[d.getMonth()][0]);
-    if (d.getMonth() === 0 || i === 0) f.g.append("text").attr("x", cx).attr("y", f.ih + 26).attr("text-anchor", d.getMonth() === 0 ? "middle" : "start")
+    const janNear = months.slice(0, 3).some(mm => rwDate(mm).getMonth() === 0);
+    if (d.getMonth() === 0 || (i === 0 && !janNear)) f.g.append("text").attr("x", cx).attr("y", f.ih + 26).attr("text-anchor", d.getMonth() === 0 ? "middle" : "start")
       .attr("font-size", 9.5).attr("fill", "var(--ink-3)").text(d.getFullYear());
   });
-  const fmtV = v => `${v >= 0 ? "+" : MINUS}${Math.abs(v).toFixed(nd)}%`;
+  const fmtV = v => { const t = +fixed(v, nd); return `${t >= 0 ? "+" : MINUS}${Math.abs(t).toFixed(nd)}%`; };
   const draw = () => {
     f.g.selectAll(".bar-g").remove();
     const gg = f.g.insert("g", ".hit").attr("class", "bar-g").attr("pointer-events", "none");
@@ -1107,7 +1126,7 @@ function renderRwBars() {
   };
   draw();
   const valAt = (i, py) => y.invert(Math.max(0, Math.min(f.ih, py))) - act[i];
-  const update = () => { draw(); renderRewindOut(); };
+  const update = () => { draw(); renderRewindOut(); rwSyncTable(); renderRwPresets(); };
   months.forEach((m, i) => {
     const a = act[i], label = `${RWS[k].label}, ${fmtM(rwDate(m))}`;
     const hit = f.g.append("rect").attr("class", "hit").attr("x", x(m) - x.step() * x.paddingInner() / 2).attr("width", x.step()).attr("y", 0).attr("height", f.ih)
@@ -1135,6 +1154,81 @@ function renderRwBars() {
   const E2 = rwE(), w = E2.weights[RW_W[k]];
   $("#rw-note").textContent = `${RWS[k].note} Monthly change${k === "oil" ? "" : ", seasonally adjusted"}, %, ${fmtM(rwDate(months[0]))} to ${fmtM(rwDate(months.at(-1)))}; dashed line: actual.` +
     (w ? ` A 1-point edit moves headline CPI by ${w.toFixed(2)} points (estimated weight).` : "");
+}
+function rwLevel(k, i) {  // oil price after the edits up to month i
+  const E = rwE(), lv = E.oil_level?.[i];
+  if (k !== "oil" || lv == null) return null;
+  let cum = 0; for (let j = 0; j <= i; j++) cum += rwShift("oil", j);
+  return lv * Math.exp(cum / 100);
+}
+const fmtLevel = v => `${rwE().currency}${Math.round(v).toLocaleString("en-US")}`;
+const fixed = (v, nd) => (Math.abs(v) < 0.5 * 10 ** -nd ? 0 : v).toFixed(nd);  // no "-0.0"
+function rwPick(k) {
+  if (state.rw.series === k) return;
+  state.rw.series = k; state.rw.sel = null;
+  for (const b of $("#rw-series").children) b.setAttribute("aria-pressed", String(b.textContent === RWS[k].label));
+  for (const th of $("#rw-table").querySelectorAll("th[data-k]")) th.classList.toggle("sel", th.dataset.k === k);
+  renderRwBars();
+}
+function rwSyncTable() {
+  const E = rwE();
+  for (const inp of $("#rw-table").querySelectorAll("input")) {
+    const k = inp.dataset.k, i = +inp.dataset.i, a = E.actual[k][i], sh = rwShift(k, i), nd = RW_ND[k];
+    if (inp !== document.activeElement) inp.value = fixed(a + sh, nd);
+    inp.classList.toggle("on", sh !== 0);
+    const lv = rwLevel(k, i), base = k === "oil" ? E.oil_level?.[i] : null;
+    const hint = inp.nextElementSibling;
+    const parts = [];
+    if (sh !== 0) parts.push(`was ${a >= 0 ? "" : MINUS}${Math.abs(a).toFixed(nd)}`);
+    if (lv != null) parts.push(sh !== 0 || Math.abs(lv - base) > 0.5 ? `${fmtLevel(lv)}` : fmtLevel(base));
+    hint.textContent = parts.join(" · ");
+  }
+}
+function renderRwTable() {
+  const E = rwE(), keys = RW.series.map(r => r.key).filter(k => E.months[k]);
+  const all = [...new Set(keys.flatMap(k => E.months[k]))].sort();
+  const tbl = $("#rw-table"); tbl.replaceChildren();
+  const head = el("tr", {}, el("th", { text: "Month" }), ...keys.map(k => el("th", { "data-k": k, class: k === state.rw.series ? "sel" : "" },
+    el("button", { type: "button", text: RWS[k].label, title: `Show ${RWS[k].label} in the chart`, onclick: () => rwPick(k) }))));
+  tbl.append(el("thead", {}, head));
+  const body = el("tbody");
+  for (const m of all) {
+    const row = el("tr", {}, el("td", { text: fmtYM(m) }));
+    for (const k of keys) {
+      const i = E.months[k].indexOf(m);
+      if (i < 0) {
+        const why = m > E.months[k].at(-1) ? "Not published yet" : "Outside the 12 months";
+        row.append(el("td", {}, el("span", { class: "rw-na", title: why, "aria-label": why, text: "–" })));
+        continue;
+      }
+      const a = E.actual[k][i], g = RWS[k].grid, nd = RW_ND[k];
+      const inp = el("input", { class: "rw-in", type: "number", step: RW_STEP[k], min: (a + g[0]).toFixed(nd), max: (a + g.at(-1)).toFixed(nd),
+        "data-k": k, "data-i": i, "aria-label": `${RWS[k].label}, ${fmtYM(m)}, monthly change in percent`,
+        title: `Actual ${a.toFixed(nd)}; you can enter ${(a + g[0]).toFixed(nd)} to ${(a + g.at(-1)).toFixed(nd)}` });
+      inp.addEventListener("input", () => {
+        const v = parseFloat(inp.value);
+        if (!isFinite(v)) return;
+        rwSet(k, i, v - a); state.rw.sel = i;
+        if (state.rw.series !== k) rwPick(k); else renderRwBars();
+        renderRwPresets(); renderRewindOut(); rwSyncTable();
+      });
+      inp.addEventListener("change", () => { inp.value = fixed(a + rwShift(k, i), nd); rwSyncTable(); });
+      inp.addEventListener("focus", () => { if (state.rw.series !== k) rwPick(k); state.rw.sel = i; renderRwBars(); });
+      row.append(el("td", {}, inp, el("span", { class: "rw-hint" })));
+    }
+    body.append(row);
+  }
+  tbl.append(body);
+  rwSyncTable();
+  const lim = keys.map(k => `${RWS[k].label.toLowerCase().replace("cpi", "CPI")} ±${RWS[k].grid.at(-1)}`).join(", ");
+  $("#rw-table-note").textContent = `Core and energy CPI: seasonally adjusted monthly change, as the models see it. Oil: Brent's monthly average change in ${PLACE[state.econ]}'s currency, with the price it implies underneath. ` +
+    `Each month can move up to ${lim} points from the actual (the range the models were run on); "–": not published yet.`;
+}
+function renderRwPresets() {
+  const E = rwE(), box = $("#rw-presets"); box.replaceChildren();
+  for (const p of E.presets) box.append(el("button", { class: "chip", type: "button", "aria-pressed": String(state.rw.preset === p.key), onclick: () => rwSetPreset(p) }, p.label));
+  const p = E.presets.find(q => q.key === state.rw.preset);
+  $("#rw-blurb").textContent = p ? p.blurb : rwEdited() ? "Your own history. A shortcut replaces it." : "Each fills in the table for you; you can change any month afterwards.";
 }
 function renderRewindOut() {
   const c = state.econ, e = ECON[c], h = state.rw.h, E = rwE();
@@ -1238,11 +1332,10 @@ function renderRewindOut() {
 }
 function renderRewind() {
   if (!RW) return;
-  const E = rwE(), box = $("#rw-presets"); box.replaceChildren();
-  for (const p of E.presets) box.append(el("button", { class: "chip", type: "button", "aria-pressed": String(state.rw.preset === p.key), onclick: () => rwSetPreset(p) }, p.label));
-  const p = E.presets.find(q => q.key === state.rw.preset);
-  $("#rw-blurb").textContent = p ? p.blurb : rwEdited() ? "Your own history." : "Actual prices: the forecast as published.";
-  segmented($("#rw-series"), RW.series.filter(r => E.months[r.key]).map(r => ({ value: r.key, label: r.label })), state.rw.series, v => { state.rw.series = v; state.rw.sel = null; renderRwBars(); });
+  const E = rwE();
+  renderRwPresets();
+  segmented($("#rw-series"), RW.series.filter(r => E.months[r.key]).map(r => ({ value: r.key, label: r.label })), state.rw.series, v => { state.rw.series = null; rwPick(v); });
+  renderRwTable();
   renderRwBars();
   renderRewindOut();
 }

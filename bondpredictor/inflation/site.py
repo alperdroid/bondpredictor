@@ -309,6 +309,8 @@ def rewind_data(result: dict) -> dict:
                             for m, r in models.items()}
         out["econ"][c] = {"months": months, "actual": {k: [_r(v, 3) for v in a] for k, a in meta["actual"].items()},
                           "weights": {k: _r(v, 3) for k, v in meta["weights"].items()}, "origin": meta["origin"],
+                          "oil_level": [_r(v, 2) for v in meta.get("oil_level", [])],
+                          "currency": {"US": "$", "UK": "£", "JP": "¥", "EA": "€"}.get(c, ""),
                           "presets": presets, "resp": resp,
                           "check": [{**ck, "joint": _r(ck["joint"], 3), "additive": _r(ck["additive"], 3)} for ck in summ[c]["check"]]}
     return out

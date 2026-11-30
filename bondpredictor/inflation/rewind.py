@@ -102,6 +102,14 @@ def actual_changes(data, code: str) -> dict[str, list[float]]:
     return out
 
 
+def oil_levels(data, code: str) -> list[float]:
+    """The oil price (local currency, monthly average) in each editable month, for display."""
+    cd = data.countries[code]
+    if cd.oil is None:
+        return []
+    return [float(cd.oil.get(m + lag_of(code, "oil"), np.nan)) for m in window(data, code)["oil"]]
+
+
 def edited(data, code: str, edits: dict, w: dict[str, float]):
     """A copy of ``data`` with ``edits`` = {(series, reference month): shift} applied to economy ``code``."""
     moves = []  # (target index, first known-at month, shift)
@@ -240,7 +248,8 @@ def run(data, codes=("US", "UK", "JP", "EA"), horizons=(3, 6, 12, 24), n_jobs: i
         frame, alt, groups = latest_rows(data, c, scen)
         _STATE[c] = (frame, alt, groups)
         meta[c] = {"labels": labels, "presets": pre, "n": len(scen), "window": window(data, c),
-                   "actual": actual_changes(data, c), "weights": weights(data.countries[c]),
+                   "actual": actual_changes(data, c), "oil_level": oil_levels(data, c),
+                   "weights": weights(data.countries[c]),
                    "origin": str(frame["pi"].last_valid_index()), "pi": float(alt["pi"].iloc[0]),
                    "pi_alt": alt["pi"].to_numpy(dtype=float)}
         log(f"{c}: {len(scen)} edited histories")

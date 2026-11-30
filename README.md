@@ -639,16 +639,18 @@ Further results:
 * **A dashboard for past prices** (the site's *Past prices* section,
   `bondpredictor/inflation/rewind.py`).  It lets you change what core CPI,
   energy CPI or the oil price did in any of the last 12 months and see what
-  the models would forecast today from that history.  An edit shifts that
+  the models would forecast today from that history.  You can type each
+  month's value in a table, which also shows the oil price your edits
+  imply, or drag the bars of a chart.  An edit shifts that
   index from its month on, and headline CPI moves by the index's weight in
   it.  The weights are estimated from the last 60 months: in the US, energy
   0.08 and core 0.77.  The features are rebuilt from the edited history and
   each of the 13 models, fitted on the actual data, forecasts from it.  The
   page adds up the effects of the edited months and moves the published
-  forecast by the median model's change.  Four ready-made histories (energy
-  flat since March 2026, oil unchanged in November, core at 3.6% or at 2%)
-  are also solved in one go, and the page shows how far that differs from
-  the sum.  Nothing else moves, and the models learned correlations, not
+  forecast by the median model's change.  Four shortcuts fill in a whole
+  history (energy flat since March 2026, oil unchanged in November, core at
+  3.6% or at 2%), which you can then change month by month.  They are also
+  solved in one go, and the page shows how far that differs from the sum.  Nothing else moves, and the models learned correlations, not
   causes.
 * **Japan's bottom-up headline no longer passes.**  Against the improved
   weighted combination it is level on average over the four horizons
