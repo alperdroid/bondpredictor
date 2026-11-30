@@ -23,6 +23,12 @@ over the cells, is between 77.5% and 82.5% over the whole period and in each hal
 2013).  Of the qualifying candidates the one with the lowest interval score (80%, averaged over the cells, whole
 period) is adopted for the 80% and the 50% range.  If none qualifies, the candidate whose coverage is closest to
 80% in its worst window is adopted, and the shortfall is reported.
+
+Outcome (30 November 2026, ``docs/inflation_calibration.md``): none qualified.  The fallback, ``calibrated``,
+held 81% of outcomes on average but 71% to 2012 and 85% from 2013, had a worse interval score, and stretched the
+latest 12- and 24-month ranges to implausible widths.  Instead the published ranges use ``wide``: the 5th and
+95th percentiles of the last 120 known errors for the 80% range, the 20th and 80th for the 50% range.  It was
+tried after the comparison, not fixed before it, and chosen by the user over the fallback.
 """
 
 from __future__ import annotations
@@ -30,12 +36,14 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .evaluation import interval_scores
+from .evaluation import PUBLISHED_Q80, interval_scores
 
 WINDOW, MIN_ERRORS, MIN_KNOWN = 120, 36, 24
 STEP = 0.05
-METHODS = ("current", "tracking", "calibrated", "long")
+PRESET = ("current", "tracking", "calibrated", "long")  # the candidates the rule chose among
+METHODS = PRESET + ("wide",)
 LEVELS = {0.8: (0.1, 0.9), 0.5: (0.25, 0.75)}
+WIDE = {0.8: PUBLISHED_Q80, 0.5: (0.2, 0.8)}  # the published ranges since 30 November 2026
 
 
 def offsets(r: pd.DataFrame, h: int, q=(0.1, 0.5, 0.9), window: int | None = WINDOW,
@@ -65,7 +73,7 @@ def stretch(err: np.ndarray, off: np.ndarray) -> np.ndarray:
 def multipliers(r: pd.DataFrame, h: int, off: np.ndarray, method: str, coverage: float) -> np.ndarray:
     """``k`` at each origin from the outcomes known by then."""
     n = len(r)
-    if method in ("current", "long"):
+    if method in ("current", "long", "wide"):
         return np.ones(n)
     err = (r["actual"] - r["forecast"]).to_numpy(float)
     need = stretch(err, off)
@@ -98,7 +106,7 @@ def multipliers(r: pd.DataFrame, h: int, off: np.ndarray, method: str, coverage:
 
 def ranges(r: pd.DataFrame, h: int, method: str, coverage: float = 0.8) -> pd.DataFrame:
     """``lo``/``hi`` of the range at each origin (absolute, like the forecast) and the multiplier ``k``."""
-    qlo, qhi = LEVELS[coverage]
+    qlo, qhi = (WIDE if method == "wide" else LEVELS)[coverage]
     off = offsets(r, h, (qlo, 0.5, qhi), window=None if method == "long" else WINDOW)
     k = multipliers(r, h, off, method, coverage)
     f = r["forecast"].to_numpy(float)
@@ -147,10 +155,103 @@ def decide(table: pd.DataFrame) -> dict:
     """The rule in the module docstring, on the 80% ranges."""
     t = table[table["level"] == 0.8]
     avg = t.groupby(["window", "method"])[["coverage", "width", "interval_score"]].mean()
-    gap = {m: max(abs(avg.loc[(w, m), "coverage"] - 0.8) for w, _, _ in WINDOWS) for m in METHODS}
-    ok = [m for m in METHODS if gap[m] <= 0.025]
+    gap = {m: max(abs(avg.loc[(w, m), "coverage"] - 0.8) for w, _, _ in WINDOWS) for m in PRESET}
+    ok = [m for m in PRESET if gap[m] <= 0.025]
     if ok:
         chosen = min(ok, key=lambda m: avg.loc[("all", m), "interval_score"])
     else:
-        chosen = min(METHODS, key=lambda m: gap[m])
+        chosen = min(PRESET, key=lambda m: gap[m])
     return {"chosen": chosen, "qualifying": ok, "gap": gap, "avg": avg}
+
+
+def history_stretch(weighted: dict, end: str = "1999-12", horizons=(3, 6, 12, 24)) -> dict[int, float]:
+    """The stretch of the current 80% range that would have held 80% of outcomes known by ``end``, pooled over the
+    economies: ``weighted`` = (economy, h, model) -> backtest of the weighted combination from 1972."""
+    out = {}
+    for h in horizons:
+        need = []
+        for (c, hh, _), r in weighted.items():
+            if hh != h:
+                continue
+            r = r[r.index <= pd.Period(end, "M")]
+            m = stretch((r["actual"] - r["forecast"]).to_numpy(float), offsets(r, h, (0.1, 0.5, 0.9)))
+            need.append(m[np.isfinite(m) & (r.index <= pd.Period(end, "M") - h)])
+        if need:
+            out[h] = float(np.quantile(np.concatenate(need), 0.8))
+    return out
+
+
+NAMES = {"current": "Until November 2026 (10th-90th)", "tracking": "Tracking (pre-set)",
+         "calibrated": "Calibrated (pre-set)", "long": "All known errors (pre-set)",
+         "wide": "Published since 30 November 2026 (5th-95th)"}
+PLACES = {"US": "US", "UK": "UK", "JP": "Japan", "EA": "Euro area"}
+
+
+def render(table: pd.DataFrame, verdict: dict, series: dict, hist: dict | None = None) -> str:
+    avg = verdict["avg"]
+    a50 = table[table["level"] == 0.5].groupby(["window", "method"])[["coverage", "width", "interval_score"]].mean()
+    v = lambda w, m, col="coverage", A=avg: A.loc[(w, m), col]
+    pc = lambda x: f"{100 * x:.0f}%"
+    L = ["<!-- Generated by `python -m bondpredictor.inflation calibrate`. -->", "",
+         "# Forecast ranges that cover 80%", "",
+         "The published 80% range is now the forecast plus the 5th and 95th percentiles of its last 120 known errors, "
+         "not the 10th and 90th; the 50% range uses the 20th and 80th, not the 25th and 75th.  Over 2003-2026 the old "
+         f"80% range held {pc(v('all', 'current'))} of outcomes and the new one {pc(v('all', 'wide'))} "
+         f"({pc(v('to 2012', 'wide'))} to 2012, {pc(v('from 2013', 'wide'))} from 2013), with a lower interval "
+         f"score in both halves.  The 50% range now holds {pc(v('all', 'wide', A=a50))} "
+         f"(was {pc(v('all', 'current', A=a50))}).", "",
+         "## How it was chosen", ""]
+    cal = "calibrated"
+    big = max(((c, h, live_bands(r, h, cal)) for (c, h), r in series.items()), key=lambda x: x[2]["q90"] - x[2]["q10"])
+    L += ["* **A rule fixed before the comparison** (`calibration.py`, committed first): three real-time candidates "
+          "qualify if their coverage, averaged over the 16 economy-horizon cells, is within 77.5-82.5% over the whole "
+          "period and in each half; the lowest interval score among them wins.  Tracking raises a multiplier on the "
+          "range after each known miss and lowers it after each hit; calibrated sets the multiplier so that past "
+          "ranges would have held 80%; the third uses all known errors, not the last 120.",
+          f"* **None qualified.**  The fallback in the rule picked the calibrated range: {pc(v('all', cal))} on "
+          f"average, but {pc(v('to 2012', cal))} to 2012 and {pc(v('from 2013', cal))} from 2013, an interval score "
+          f"of {v('all', cal, 'interval_score'):.2f} against {v('all', 'current', 'interval_score'):.2f}, and very "
+          f"wide ranges now (widest: {PLACES[big[0]]}, {big[1]} months ahead, from {-big[2]['q10']:.1f} points below "
+          f"to {big[2]['q90']:.1f} points above the forecast).  The last 120 errors already include "
+          "the 2021-23 surge, and the multiplier, learned from earlier ranges that missed it, stretches them again.",
+          f"* **The published range was tried after the comparison.**  Taking the 5th and 95th percentiles of the same "
+          f"errors holds {pc(v('all', 'wide'))} with an interval score of {v('all', 'wide', 'interval_score'):.2f} "
+          f"(to 2012: {v('to 2012', 'wide', 'interval_score'):.2f} against "
+          f"{v('to 2012', 'current', 'interval_score'):.2f}; from 2013: {v('from 2013', 'wide', 'interval_score'):.2f} "
+          f"against {v('from 2013', 'current', 'interval_score'):.2f}).  It was chosen over the fallback on 30 "
+          "November 2026; it is not a pre-registered result."]
+    cw = table[(table["level"] == 0.8) & (table["window"] == "all") & (table["method"] == "wide")].set_index(["economy", "horizon"])["coverage"]
+    low = [f"{PLACES[c]} at {h} months ({pc(x)})" for (c, h), x in cw.items() if x < 0.75]
+    high = [f"{PLACES[c]} at {h} months ({pc(x)})" for (c, h), x in cw.items() if round(100 * x) > 85]
+    if low or high:
+        L.append("* **Uneven by cell.**  " + (f"Still short of 80%: {'; '.join(low)}.  " if low else "")
+                 + (f"Above 85%: {'; '.join(high)}." if high else ""))
+    if hist:
+        vals = [f"{hist[h]:.2f}" for h in sorted(hist)]
+        ks = ", ".join(vals[:-1]) + " and " + vals[-1]
+        L.append(f"* **No range built from past errors covers 80% in every period.**  Over 1972-1999 (US, UK, Japan) "
+                 f"the old range would have needed a stretch of {ks} at 3, 6, 12 and 24 months to hold 80%: below 1, "
+                 "because volatility was falling and past errors were larger than later ones.  Since 2000 it held too "
+                 "few.  Whether a range built from the past covers depends on whether volatility rises or falls next.")
+    L += ["", "## Averages over the 16 cells", "", "| Window | Range | 80%: coverage | width (pp) | interval score | "
+          "50%: coverage | width (pp) | interval score |", "|---|---|---|---|---|---|---|---|"]
+    for w, _, _ in WINDOWS:
+        for m in METHODS:
+            L.append(f"| {w} | {NAMES[m]} | {pc(v(w, m))} | {v(w, m, 'width'):.2f} | {v(w, m, 'interval_score'):.2f} | "
+                     f"{pc(v(w, m, A=a50))} | {v(w, m, 'width', a50):.2f} | {v(w, m, 'interval_score', a50):.2f} |")
+    t = table[(table["level"] == 0.8) & (table["window"] == "all")].pivot_table(
+        index=["economy", "horizon"], columns="method", values=["coverage", "interval_score"])
+    L += ["", "## By economy and horizon (80% range, whole period)", "",
+          "| Economy | Horizon | Coverage, until Nov 2026 | Coverage, published | Score, until Nov 2026 | Score, published | "
+          "Latest 80% range, until Nov 2026 (pp around the forecast) | Latest 80% range, published |",
+          "|---|---|---|---|---|---|---|---|"]
+    for (c, h), row in t.iterrows():
+        r = series[(c, h)]
+        a, b = live_bands(r, h, "current"), live_bands(r, h, "wide")
+        L.append(f"| {PLACES[c]} | {h} | {pc(row[('coverage', 'current')])} | {pc(row[('coverage', 'wide')])} | "
+                 f"{row[('interval_score', 'current')]:.2f} | {row[('interval_score', 'wide')]:.2f} | "
+                 f"{a['q10']:+.1f} to {a['q90']:+.1f} | {b['q10']:+.1f} to {b['q90']:+.1f} |")
+    L += ["", "Headline series of each cell (the headline combination or the weighted combination), origins from 2003 "
+          "(36 known errors needed first; later in the euro area); halves by the month forecast.  Interval score: "
+          "Gneiting and Raftery, width plus a penalty for misses, lower is better."]
+    return "\n".join(L) + "\n"

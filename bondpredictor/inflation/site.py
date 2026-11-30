@@ -112,10 +112,13 @@ def _history(store: dict, c: str) -> pd.Series:
     return pi
 
 
-def _bands(r: pd.DataFrame, n: int = 120) -> dict:
-    """Quantiles of the last ``n`` realised forecast errors (actual minus forecast)."""
-    e = (r["actual"] - r["forecast"]).dropna().iloc[-n:]
-    return {f"q{int(q * 100)}": float(np.quantile(e, q)) for q in (0.1, 0.25, 0.75, 0.9)}
+def _bands(r: pd.DataFrame, h: int) -> dict:
+    """Edges of the published ranges as offsets from the forecast: ``q10``/``q90`` the 80% range, ``q25``/``q75`` the
+    50% range.  Since 30 November 2026 they are the 5th/95th and 20th/80th percentiles of the last 120 known errors
+    (``calibration.WIDE``; the 10th/90th held 68% of outcomes, ``docs/inflation_calibration.md``)."""
+    from .calibration import live_bands
+
+    return live_bands(r, h, "wide")
 
 
 def regime_data(study: dict, store: dict) -> dict:
@@ -180,7 +183,7 @@ def site_data(store: dict, results: dict, latest: pd.DataFrame, scenarios: dict 
             if backtest:
                 if head not in res:
                     raise ValueError(f"{c} h={h}: no backtest of the headline model {head}")
-                width = _bands(res[head])
+                width = _bands(res[head], h)
             else:
                 old = previous["latest"][c][str(h)]
                 width = {k: v - old.get("headline", old.get("median")) for k, v in old["bands"].items()}

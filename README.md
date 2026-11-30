@@ -321,6 +321,7 @@ python -m bondpredictor.inflation regimes                # regime study and mode
 python -m bondpredictor.inflation caps                   # UK energy price cap, with and without -> docs/inflation_caps.md
 python -m bondpredictor.inflation sarima --jobs 4        # seasonal ARIMA benchmark from 1972; --study -> docs/inflation_sarima.md
 python -m bondpredictor.inflation ranges                 # 80% ranges, current vs GARCH-scaled -> docs/inflation_ranges.md
+python -m bondpredictor.inflation calibrate              # 80% and 50% ranges that cover what they claim -> docs/inflation_calibration.md
 python -m bondpredictor.inflation foundation             # tier 2: Chronos / TimesFM zero-shot (downloads weights)
 python -m bondpredictor.inflation deep                   # tier 2: global deep time-series nets (slow; optional)
 python -m bondpredictor.inflation report                 # docs/inflation_report.md (+ .csv)
@@ -618,6 +619,22 @@ Further results:
   set before the comparison, the published ranges stay as they are.  A
   simpler EWMA scaling ties (5.70).  Both kinds of range are too narrow: about
   70% of outcomes fall inside the 80% range.
+* **The 80% ranges are wider and now hold about 80%**
+  (`docs/inflation_calibration.md`, `bondpredictor/inflation/calibration.py`).
+  The 80% range is now the forecast plus the 5th and 95th percentiles of the
+  last 120 known errors, instead of the 10th and 90th.  The 50% range uses the
+  20th and 80th, instead of the 25th and 75th.  Over 2003-2026 the 80% range
+  holds 78% of outcomes (old: 68%) and the 50% range 50% (old: 42%).  The
+  interval score of the 80% range is lower in both halves (5.53 against 5.66
+  overall).  Coverage is uneven: 69% before 2013 and 82% after; 85-86% at 3
+  months; only about 60% in the UK at 12 and 24 months.  This range was tried
+  after the comparison, not fixed before it.  Three candidates were fixed in
+  advance, and none came within 2.5 points of 80% in both halves.  The rule's
+  fallback, a multiplier calibrated on past misses, held 81% on average but
+  scored worse.  It also gave implausible ranges now (UK 2 years ahead: -2% to
+  17%), because it stretched errors that already include the 2021-23 surge.
+  Over 1972-1999 the same ranges held more than 80%, so no range built from
+  past errors covers 80% in every period.
 * **Japan's bottom-up headline no longer passes.**  Against the improved
   weighted combination it is level on average over the four horizons
   (better at 3 and 12 months, worse at 6 and 24), so by the rule Japan's
@@ -791,6 +808,7 @@ bondpredictor/
     sarima.py      seasonal ARIMA (Box-Jenkins) benchmark on the price level
     sarima_study.py  its comparison with the other benchmarks and docs/inflation_sarima.md
     garch.py       GARCH- and EWMA-scaled forecast ranges against the current ones (docs/inflation_ranges.md)
+    calibration.py the published 80% and 50% ranges and the comparison behind them (docs/inflation_calibration.md)
     recursive.py   recursive least squares
 tests/           offline tests (parsers on real file formats, maths, look-ahead checks)
 ```

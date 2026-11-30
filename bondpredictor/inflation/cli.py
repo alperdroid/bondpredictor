@@ -586,6 +586,27 @@ def cmd_ranges(args):
     print(f"wrote {args.report}")
 
 
+def cmd_calibrate(args):
+    """The 80% and 50% ranges: the pre-set candidates and the published ones (calibration.py)."""
+    from .calibration import compare, decide, history_stretch, render
+    from .garch import headline_series
+    from .regime_study import load_history
+    from .regimes import weighted_backtest, with_history
+
+    res_dir = Path(args.results)
+    raw = pd.read_pickle(res_dir / "results.pkl")
+    series = headline_series(with_combined(with_weighted(raw), res_dir))
+    table = compare(series)
+    verdict = decide(table)
+    long_codes = ("US", "UK", "JP")
+    w, _ = weighted_backtest(with_history(raw, load_history()), codes=long_codes, horizons=(3, 6, 12, 24), start="1972-01")
+    hist = history_stretch(w)
+    Path(args.report).write_text(render(table, verdict, series, hist))
+    print(verdict["avg"].round(3).to_string())
+    print("rule:", verdict["chosen"], "qualifying:", verdict["qualifying"], "1972-99 stretch:", {h: round(k, 2) for h, k in hist.items()})
+    print(f"wrote {args.report}")
+
+
 def cmd_caps(args):
     """The UK energy-price-cap study (cap_study.py): backtest with and without the offset, docs/inflation_caps.md."""
     from dataclasses import replace
@@ -792,6 +813,11 @@ def build_parser():
     rn.add_argument("--start", default="1999-01", help="first origin of the volatility scales")
     rn.add_argument("--report", default="docs/inflation_ranges.md")
     rn.set_defaults(func=cmd_ranges)
+
+    cb = sub.add_parser("calibrate", parents=[common], help="80%% and 50%% ranges that cover what they claim")
+    cb.add_argument("--results", default="output/inflation")
+    cb.add_argument("--report", default="docs/inflation_calibration.md")
+    cb.set_defaults(func=cmd_calibrate)
 
     cs = sub.add_parser("caps", parents=[common], help="UK energy price cap: backtest with and without the offset")
     cs.add_argument("--results", default="output/inflation")

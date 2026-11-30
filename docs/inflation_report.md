@@ -2,7 +2,7 @@
 
 # Inflation forecasts with econometric machine learning
 
-Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the latest published print.  Forecast origins are month-ends from January 2000 (later for the euro area, whose data start in 1990), each using only data published by then.  Expanding training window from 1960 where data exist; at least ten years of training data.  At 3 and 6 months most ML models forecast the deviation from the known base-effect path (the months that leave the 12-month window); see `backtest.BASE_HORIZONS`.  In the UK, 3 months ahead, they also forecast net of announced changes in household electricity and gas prices (Ofgem's cap, the Energy Price Guarantee), which are added back (`docs/inflation_caps.md`).  Twenty-four months ahead the ML models forecast relative to headline moved towards core (see the README).  The headline combination (see `combined.py`) is built from six fast models with information the others lack: in the US the average of models with a nowcast, a bottom-up model of components and models anchored on the professional forecasters' path; in the euro area, at 3 and 6 months only, the same built on the German, French, Italian and Spanish HICPs, whose flash estimates come out before the euro-area figure (final values stand in for the flashes in the backtest).  It is listed for the economies and horizons where it passed the adoption rules (`docs/inflation_pilot.md`).  Elsewhere the headline is the weighted combination: of the 13 models fitted per economy and the three benchmarks, the quarter with the worst record over all errors known at the origin is left out and the others are weighted by the inverse of their mean squared error (`regimes.py`, `docs/inflation_regimes.md`).  The UK index is the CPI (ONS) from 1988.  RMSE is relative to the random walk (no change in the y/y rate); below 1 beats it.  `*` marks the 75% model confidence set (Hansen-Lunde-Nason, T_max, 2,000 stationary-bootstrap draws); bold is the lowest in each column.  All models of one economy and horizon are scored on the same months.
+Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the latest published print.  Forecast origins are month-ends from January 2000 (later for the euro area, whose data start in 1990), each using only data published by then.  Expanding training window from 1960 where data exist; at least ten years of training data.  At 3 and 6 months most ML models forecast the deviation from the known base-effect path (the months that leave the 12-month window); see `backtest.BASE_HORIZONS`.  In the UK, 3 months ahead, they also forecast net of announced changes in household electricity and gas prices (Ofgem's cap, the Energy Price Guarantee), which are added back (`docs/inflation_caps.md`).  Twenty-four months ahead the ML models forecast relative to headline moved towards core (see the README).  The headline combination (see `combined.py`) is built from six fast models with information the others lack: in the US the average of models with a nowcast, a bottom-up model of components and models anchored on the professional forecasters' path; in the euro area, at 3 and 6 months only, the same built on the German, French, Italian and Spanish HICPs, whose flash estimates come out before the euro-area figure (final values stand in for the flashes in the backtest).  It is listed for the economies and horizons where it passed the adoption rules (`docs/inflation_pilot.md`).  Elsewhere the headline is the weighted combination: of the 13 models fitted per economy and three benchmarks (no change, the UCSV, the AR-type), the quarter with the worst record over all errors known at the origin is left out and the others are weighted by the inverse of their mean squared error (`regimes.py`, `docs/inflation_regimes.md`).  The seasonal ARIMA (Box-Jenkins, orders by AIC) is a fourth benchmark, shown but not in the combination: adding it did not pass the rule fixed before its run (`docs/inflation_sarima.md`).  The UK index is the CPI (ONS) from 1988.  RMSE is relative to the random walk (no change in the y/y rate); below 1 beats it.  `*` marks the 75% model confidence set (Hansen-Lunde-Nason, T_max, 2,000 stationary-bootstrap draws); bold is the lowest in each column.  All models of one economy and horizon are scored on the same months.
 
 ## 3 months ahead: RMSE relative to the random walk
 
@@ -546,102 +546,102 @@ Chronos and TimesFM were pretrained on public corpora that may contain these CPI
 
 ## Interval forecasts, 12 months ahead
 
-80% intervals.  *Conformal*: the model's forecast plus the 10th and 90th percentiles of its own errors over the previous ten years, using only errors realised by the origin.  *Posterior*: BART's predictive distribution, or a foundation model's own 10% and 90% quantiles.  Interval score (Gneiting-Raftery, lower is better) penalises width and misses.
+80% intervals.  *Conformal*: the model's forecast plus the 5th and 95th percentiles of its own errors over the previous ten years, using only errors realised by the origin; the 10th and 90th, used until 30 November 2026, held 68% of the headline's outcomes (`docs/inflation_calibration.md`).  *Posterior*: BART's predictive distribution, or a foundation model's own 10% and 90% quantiles.  Interval score (Gneiting-Raftery, lower is better) penalises width and misses.
 
 ### United States
 
 | model | coverage | width | interval_score | n |
 |---|---|---|---|---|
-| Random walk (no change) (conformal) | 0.68 | 4.43 | 10.04 | 262 |
-| UCSV (Stock-Watson) (conformal) | 0.69 | 3.61 | 8.36 | 262 |
-| Ridge (conformal) | 0.73 | 4.54 | 9.38 | 262 |
-| Random forest (conformal) | 0.68 | 4.06 | 8.88 | 262 |
-| Gradient boosting (LightGBM) (conformal) | 0.70 | 3.87 | 8.58 | 262 |
-| Macroeconomic random forest (conformal) | 0.70 | 3.96 | 8.80 | 262 |
-| BART (conformal) | 0.70 | 4.47 | 8.80 | 262 |
+| Random walk (no change) (conformal) | 0.76 | 5.94 | 10.27 | 262 |
+| UCSV (Stock-Watson) (conformal) | 0.76 | 4.95 | 8.71 | 262 |
+| Ridge (conformal) | 0.79 | 6.01 | 9.64 | 262 |
+| Random forest (conformal) | 0.76 | 5.33 | 9.00 | 262 |
+| Gradient boosting (LightGBM) (conformal) | 0.74 | 5.09 | 8.67 | 262 |
+| Macroeconomic random forest (conformal) | 0.76 | 5.15 | 8.81 | 262 |
+| BART (conformal) | 0.80 | 5.68 | 8.81 | 262 |
 | BART (posterior) | 0.35 | 1.64 | 10.13 | 262 |
-| Hemisphere neural net (conformal) | 0.68 | 4.00 | 8.22 | 262 |
-| Pooled BART (conformal) | 0.72 | 4.07 | 8.87 | 262 |
+| Hemisphere neural net (conformal) | 0.80 | 5.09 | 8.06 | 262 |
+| Pooled BART (conformal) | 0.80 | 5.19 | 8.99 | 262 |
 | Pooled BART (posterior) | 0.53 | 2.26 | 9.01 | 262 |
-| Mean of non-linear ML (conformal) | 0.69 | 3.87 | 8.06 | 262 |
-| ½ non-linear ML + ½ UCSV (conformal) | 0.70 | 3.60 | 8.09 | 262 |
-| Median of all models (conformal) | 0.69 | 4.00 | 8.48 | 262 |
-| Weighted combination, worst quarter left out (conformal) | 0.71 | 4.03 | 8.44 | 262 |
-| Chronos-2 + macro covariates (conformal) | 0.70 | 3.62 | 8.97 | 262 |
+| Mean of non-linear ML (conformal) | 0.76 | 5.05 | 8.37 | 262 |
+| ½ non-linear ML + ½ UCSV (conformal) | 0.76 | 4.93 | 8.55 | 262 |
+| Median of all models (conformal) | 0.77 | 5.51 | 8.70 | 262 |
+| Weighted combination, worst quarter left out (conformal) | 0.79 | 5.42 | 8.67 | 262 |
+| Chronos-2 + macro covariates (conformal) | 0.74 | 5.14 | 8.78 | 262 |
 | Chronos-2 + macro covariates (posterior) | 0.69 | 3.40 | 6.94 | 262 |
-| TimesFM 3.0 + macro covariates (conformal) | 0.70 | 3.65 | 8.74 | 262 |
+| TimesFM 3.0 + macro covariates (conformal) | 0.80 | 5.20 | 8.47 | 262 |
 | TimesFM 3.0 + macro covariates (posterior) | 0.75 | 3.52 | 6.92 | 262 |
 
 ### United Kingdom
 
 | model | coverage | width | interval_score | n |
 |---|---|---|---|---|
-| Random walk (no change) (conformal) | 0.59 | 3.14 | 9.82 | 264 |
-| UCSV (Stock-Watson) (conformal) | 0.54 | 3.00 | 8.84 | 264 |
-| Ridge (conformal) | 0.59 | 3.40 | 9.04 | 264 |
-| Random forest (conformal) | 0.48 | 3.37 | 9.38 | 264 |
-| Gradient boosting (LightGBM) (conformal) | 0.50 | 3.80 | 9.86 | 264 |
-| Macroeconomic random forest (conformal) | 0.51 | 3.29 | 9.11 | 264 |
-| BART (conformal) | 0.59 | 4.61 | 11.04 | 264 |
+| Random walk (no change) (conformal) | 0.69 | 4.21 | 9.74 | 264 |
+| UCSV (Stock-Watson) (conformal) | 0.65 | 3.97 | 8.71 | 264 |
+| Ridge (conformal) | 0.66 | 4.42 | 8.80 | 264 |
+| Random forest (conformal) | 0.63 | 4.42 | 9.06 | 264 |
+| Gradient boosting (LightGBM) (conformal) | 0.58 | 4.93 | 9.67 | 264 |
+| Macroeconomic random forest (conformal) | 0.66 | 4.40 | 8.65 | 264 |
+| BART (conformal) | 0.65 | 5.61 | 10.40 | 264 |
 | BART (posterior) | 0.44 | 2.42 | 11.06 | 264 |
-| Hemisphere neural net (conformal) | 0.56 | 3.88 | 10.21 | 264 |
-| Pooled BART (conformal) | 0.67 | 4.02 | 8.77 | 264 |
+| Hemisphere neural net (conformal) | 0.64 | 5.15 | 9.93 | 264 |
+| Pooled BART (conformal) | 0.75 | 5.12 | 8.76 | 264 |
 | Pooled BART (posterior) | 0.50 | 2.29 | 8.99 | 264 |
-| Mean of non-linear ML (conformal) | 0.51 | 3.54 | 9.46 | 264 |
-| ½ non-linear ML + ½ UCSV (conformal) | 0.50 | 3.23 | 9.10 | 264 |
-| Median of all models (conformal) | 0.52 | 3.28 | 8.96 | 264 |
-| Weighted combination, worst quarter left out (conformal) | 0.56 | 3.18 | 8.86 | 264 |
-| Chronos-2 + macro covariates (conformal) | 0.59 | 2.94 | 8.61 | 264 |
+| Mean of non-linear ML (conformal) | 0.59 | 4.47 | 9.09 | 264 |
+| ½ non-linear ML + ½ UCSV (conformal) | 0.61 | 4.14 | 8.71 | 264 |
+| Median of all models (conformal) | 0.60 | 4.20 | 8.49 | 264 |
+| Weighted combination, worst quarter left out (conformal) | 0.62 | 4.23 | 8.58 | 264 |
+| Chronos-2 + macro covariates (conformal) | 0.69 | 4.04 | 8.41 | 264 |
 | Chronos-2 + macro covariates (posterior) | 0.65 | 3.02 | 7.26 | 264 |
-| TimesFM 3.0 + macro covariates (conformal) | 0.61 | 2.99 | 7.77 | 264 |
+| TimesFM 3.0 + macro covariates (conformal) | 0.76 | 4.04 | 7.62 | 264 |
 | TimesFM 3.0 + macro covariates (posterior) | 0.74 | 3.47 | 6.49 | 264 |
 
 ### Japan
 
 | model | coverage | width | interval_score | n |
 |---|---|---|---|---|
-| Random walk (no change) (conformal) | 0.64 | 3.04 | 6.63 | 264 |
-| UCSV (Stock-Watson) (conformal) | 0.64 | 2.32 | 5.19 | 264 |
-| Ridge (conformal) | 0.71 | 2.91 | 5.21 | 264 |
-| Random forest (conformal) | 0.70 | 2.18 | 5.29 | 264 |
-| Gradient boosting (LightGBM) (conformal) | 0.69 | 2.45 | 5.62 | 264 |
-| Macroeconomic random forest (conformal) | 0.72 | 2.90 | 5.59 | 264 |
-| BART (conformal) | 0.66 | 2.62 | 5.74 | 264 |
+| Random walk (no change) (conformal) | 0.78 | 4.25 | 6.42 | 264 |
+| UCSV (Stock-Watson) (conformal) | 0.76 | 3.32 | 5.18 | 264 |
+| Ridge (conformal) | 0.81 | 3.69 | 5.16 | 264 |
+| Random forest (conformal) | 0.83 | 3.31 | 5.42 | 264 |
+| Gradient boosting (LightGBM) (conformal) | 0.82 | 3.38 | 5.72 | 264 |
+| Macroeconomic random forest (conformal) | 0.83 | 3.77 | 5.47 | 264 |
+| BART (conformal) | 0.76 | 3.55 | 5.38 | 264 |
 | BART (posterior) | 0.61 | 2.21 | 5.95 | 264 |
-| Hemisphere neural net (conformal) | 0.71 | 2.80 | 5.89 | 264 |
-| Pooled BART (conformal) | 0.74 | 3.40 | 5.53 | 264 |
+| Hemisphere neural net (conformal) | 0.81 | 3.84 | 5.63 | 264 |
+| Pooled BART (conformal) | 0.87 | 4.36 | 5.60 | 264 |
 | Pooled BART (posterior) | 0.62 | 2.38 | 5.90 | 264 |
-| Mean of non-linear ML (conformal) | 0.69 | 2.36 | 4.93 | 264 |
-| ½ non-linear ML + ½ UCSV (conformal) | 0.70 | 2.20 | 4.86 | 264 |
-| Median of all models (conformal) | 0.71 | 2.49 | 4.87 | 264 |
-| Weighted combination, worst quarter left out (conformal) | 0.71 | 2.48 | 4.90 | 264 |
-| Chronos-2 + macro covariates (conformal) | 0.72 | 2.83 | 5.52 | 264 |
+| Mean of non-linear ML (conformal) | 0.82 | 3.13 | 4.91 | 264 |
+| ½ non-linear ML + ½ UCSV (conformal) | 0.80 | 3.15 | 4.90 | 264 |
+| Median of all models (conformal) | 0.80 | 3.21 | 4.87 | 264 |
+| Weighted combination, worst quarter left out (conformal) | 0.80 | 3.16 | 4.84 | 264 |
+| Chronos-2 + macro covariates (conformal) | 0.79 | 3.70 | 5.40 | 264 |
 | Chronos-2 + macro covariates (posterior) | 0.74 | 2.83 | 4.72 | 264 |
-| TimesFM 3.0 + macro covariates (conformal) | 0.73 | 2.33 | 4.76 | 264 |
+| TimesFM 3.0 + macro covariates (conformal) | 0.80 | 3.32 | 4.91 | 264 |
 | TimesFM 3.0 + macro covariates (posterior) | 0.80 | 2.92 | 4.38 | 264 |
 
 ### Euro area
 
 | model | coverage | width | interval_score | n |
 |---|---|---|---|---|
-| Random walk (no change) (conformal) | 0.58 | 3.14 | 10.42 | 240 |
-| UCSV (Stock-Watson) (conformal) | 0.56 | 2.94 | 9.76 | 240 |
-| Ridge (conformal) | 0.60 | 3.14 | 8.99 | 240 |
-| Random forest (conformal) | 0.55 | 3.22 | 9.72 | 240 |
-| Gradient boosting (LightGBM) (conformal) | 0.55 | 3.22 | 9.45 | 240 |
-| Macroeconomic random forest (conformal) | 0.63 | 3.06 | 9.67 | 240 |
-| BART (conformal) | 0.53 | 3.57 | 10.80 | 240 |
+| Random walk (no change) (conformal) | 0.68 | 4.66 | 11.14 | 240 |
+| UCSV (Stock-Watson) (conformal) | 0.71 | 4.14 | 9.90 | 240 |
+| Ridge (conformal) | 0.71 | 4.31 | 8.52 | 240 |
+| Random forest (conformal) | 0.72 | 4.36 | 9.75 | 240 |
+| Gradient boosting (LightGBM) (conformal) | 0.68 | 4.31 | 9.42 | 240 |
+| Macroeconomic random forest (conformal) | 0.75 | 4.16 | 9.47 | 240 |
+| BART (conformal) | 0.68 | 4.74 | 10.46 | 240 |
 | BART (posterior) | 0.20 | 1.10 | 13.22 | 240 |
-| Hemisphere neural net (conformal) | 0.55 | 2.96 | 9.01 | 240 |
-| Pooled BART (conformal) | 0.60 | 3.84 | 11.03 | 240 |
+| Hemisphere neural net (conformal) | 0.72 | 4.07 | 9.34 | 240 |
+| Pooled BART (conformal) | 0.67 | 5.46 | 11.55 | 240 |
 | Pooled BART (posterior) | 0.45 | 2.34 | 11.12 | 240 |
-| Mean of non-linear ML (conformal) | 0.56 | 3.09 | 9.36 | 240 |
-| ½ non-linear ML + ½ UCSV (conformal) | 0.57 | 2.95 | 9.45 | 240 |
-| Median of all models (conformal) | 0.52 | 3.02 | 9.14 | 240 |
-| Weighted combination, worst quarter left out (conformal) | 0.57 | 3.00 | 8.69 | 240 |
-| Chronos-2 + macro covariates (conformal) | 0.64 | 2.92 | 8.92 | 240 |
+| Mean of non-linear ML (conformal) | 0.72 | 4.17 | 9.27 | 240 |
+| ½ non-linear ML + ½ UCSV (conformal) | 0.71 | 4.08 | 9.55 | 240 |
+| Median of all models (conformal) | 0.66 | 4.10 | 9.06 | 240 |
+| Weighted combination, worst quarter left out (conformal) | 0.70 | 4.01 | 8.69 | 240 |
+| Chronos-2 + macro covariates (conformal) | 0.72 | 4.37 | 9.64 | 240 |
 | Chronos-2 + macro covariates (posterior) | 0.62 | 2.48 | 7.39 | 240 |
-| TimesFM 3.0 + macro covariates (conformal) | 0.64 | 2.75 | 8.28 | 240 |
+| TimesFM 3.0 + macro covariates (conformal) | 0.73 | 4.07 | 8.99 | 240 |
 | TimesFM 3.0 + macro covariates (posterior) | 0.60 | 2.55 | 7.10 | 240 |
 
 ## What drives the forecasts (12 months ahead)

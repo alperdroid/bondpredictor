@@ -2,7 +2,7 @@
 
 # Forecast ranges that widen with volatility
 
-The published 80% range is the headline forecast plus the 10th and 90th percentiles of its last 120 known errors.  It widens only as large errors accumulate.  The GARCH-scaled range divides each past error by the volatility a GARCH(1,1) expected at that error's origin and multiplies the percentiles by the volatility expected now (`garch.py`).  Everything else is the same.
+The published 80% range was, until 30 November 2026, the headline forecast plus the 10th and 90th percentiles of its last 120 known errors (it now uses the 5th and 95th: `docs/inflation_calibration.md`).  It widens only as large errors accumulate.  The GARCH-scaled range divides each past error by the volatility a GARCH(1,1) expected at that error's origin and multiplies the percentiles by the volatility expected now (`garch.py`).  Everything else is the same.
 
 * **Interval score** (width plus a penalty for misses; lower is better), averaged over the 16 cells: 5.74 GARCH-scaled against 5.70 current (to 2012: 4.76 against 4.71; from 2013: 6.05 against 6.03).
 * **Coverage** (share of outcomes inside the 80% range): 71% GARCH-scaled, 68% current; average width 2.70 and 2.37 points.

@@ -306,8 +306,9 @@ def build_report(results: dict, robust: dict, store: dict, countries, horizons, 
               "are; there are few of them, pooled here over the four economies.", "",
               md_table(pr, {"forecasts": "i"}, "model, horizon"), ""]
     L += [f"## Interval forecasts, {main_h} months ahead", "",
-          "80% intervals.  *Conformal*: the model's forecast plus the 10th and 90th percentiles of its own errors "
-          "over the previous ten years, using only errors realised by the origin.  *Posterior*: BART's "
+          "80% intervals.  *Conformal*: the model's forecast plus the 5th and 95th percentiles of its own errors "
+          "over the previous ten years, using only errors realised by the origin; the 10th and 90th, used until "
+          "30 November 2026, held 68% of the headline's outcomes (`docs/inflation_calibration.md`).  *Posterior*: BART's "
           "predictive distribution, or a foundation model's own 10% and 90% quantiles.  Interval score "
           "(Gneiting-Raftery, lower is better) penalises width and misses.", ""]
     for c in countries:

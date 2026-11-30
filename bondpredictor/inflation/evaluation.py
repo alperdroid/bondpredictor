@@ -189,14 +189,19 @@ def subperiod_table(results: dict[str, pd.DataFrame], h: int, periods=SUBPERIODS
     return pd.DataFrame(rows).T
 
 
-def density_table(results: dict[str, pd.DataFrame], h: int, models=None) -> pd.DataFrame:
+# Percentiles of the past errors that make the published 80% range (since 30 November 2026; the 10th and 90th held
+# 68% of outcomes over 2003-2026, docs/inflation_calibration.md).
+PUBLISHED_Q80 = (0.05, 0.95)
+
+
+def density_table(results: dict[str, pd.DataFrame], h: int, models=None, q=PUBLISHED_Q80) -> pd.DataFrame:
     """80% interval coverage and interval score: rolling conformal for each model, plus BART's own intervals."""
     res = common_sample({m: r for m, r in results.items() if not r.empty})
     rows = {}
     for m, r in res.items():
         if models is not None and m not in models:
             continue
-        ci = conformal_intervals(r, h)
+        ci = conformal_intervals(r, h, q=q)
         rows[f"{m} (conformal)"] = interval_scores(r["actual"], ci["lo"], ci["hi"])
         if "q10" in r:
             ok = ci["lo"].notna()  # same evaluation months

@@ -723,7 +723,7 @@ function renderOutlook() {
   const lead = $("#outlook-lead");
   const parts = Object.entries(L12.parts || {});
   lead.replaceChildren(`${e.index} inflation was `, el("b", { text: pct(e.value) }), ` in ${fmtYM(e.month)}. The ${HEAD(c).short.toLowerCase()} sees `,
-    el("b", { text: pct(L12.headline) }), ` in ${fmtYM(L12.target)}, with an 80% range of ${pct(L12.bands.q10)} to ${pct(L12.bands.q90)}. The ranges come from the model's own errors over the past ten years, so the 2021–22 surge stretches them upwards.`,
+    el("b", { text: pct(L12.headline) }), ` in ${fmtYM(L12.target)}, with an 80% range of ${pct(L12.bands.q10)} to ${pct(L12.bands.q90)}. The ranges come from the model's own errors over the past ten years: the 80% range spans their 5th to 95th percentiles, because the 10th to 90th held only 68% of outcomes since 2003. The 2021–22 surge stretches them upwards.`,
     ...(parts.length > 1 ? [` Its parts: ${listOf(parts.map(([k, v]) => `${PART[k] || k} ${pct(v)}`))}; the median of the 13 models is ${pct(L12.models["ens:median"])}.`]
       : parts.length ? [` The median of the 13 models, the previous headline, is ${pct(L12.models["ens:median"])}.`]
       : HEAD(c).byH ? [` Up to ${HEAD(c).upTo} months the headline is the combination fed with ${c === "EA" ? "the national flash estimates" : "the nowcast"} (${listOf(H.filter(h => Lc[h].head === "ens:combined").map(h => `${pct(Lc[h].headline)} at ${h} months`))}); beyond that it is the weighted combination of the main models.`]
