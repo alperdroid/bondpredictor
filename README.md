@@ -322,6 +322,7 @@ python -m bondpredictor.inflation caps                   # UK energy price cap, 
 python -m bondpredictor.inflation sarima --jobs 4        # seasonal ARIMA benchmark from 1972; --study -> docs/inflation_sarima.md
 python -m bondpredictor.inflation ranges                 # 80% ranges, current vs GARCH-scaled -> docs/inflation_ranges.md
 python -m bondpredictor.inflation calibrate              # 80% and 50% ranges that cover what they claim -> docs/inflation_calibration.md
+python -m bondpredictor.inflation rewind --jobs 4        # forecasts from edited past prices, for the site's dashboard
 python -m bondpredictor.inflation foundation             # tier 2: Chronos / TimesFM zero-shot (downloads weights)
 python -m bondpredictor.inflation deep                   # tier 2: global deep time-series nets (slow; optional)
 python -m bondpredictor.inflation report                 # docs/inflation_report.md (+ .csv)
@@ -635,6 +636,20 @@ Further results:
   17%), because it stretched errors that already include the 2021-23 surge.
   Over 1972-1999 the same ranges held more than 80%, so no range built from
   past errors covers 80% in every period.
+* **A dashboard for past prices** (the site's *Past prices* section,
+  `bondpredictor/inflation/rewind.py`).  It lets you change what core CPI,
+  energy CPI or the oil price did in any of the last 12 months and see what
+  the models would forecast today from that history.  An edit shifts that
+  index from its month on, and headline CPI moves by the index's weight in
+  it.  The weights are estimated from the last 60 months: in the US, energy
+  0.08 and core 0.77.  The features are rebuilt from the edited history and
+  each of the 13 models, fitted on the actual data, forecasts from it.  The
+  page adds up the effects of the edited months and moves the published
+  forecast by the median model's change.  Four ready-made histories (energy
+  flat since March 2026, oil unchanged in November, core at 3.6% or at 2%)
+  are also solved in one go, and the page shows how far that differs from
+  the sum.  Nothing else moves, and the models learned correlations, not
+  causes.
 * **Japan's bottom-up headline no longer passes.**  Against the improved
   weighted combination it is level on average over the four horizons
   (better at 3 and 12 months, worse at 6 and 24), so by the rule Japan's
@@ -809,6 +824,7 @@ bondpredictor/
     sarima_study.py  its comparison with the other benchmarks and docs/inflation_sarima.md
     garch.py       GARCH- and EWMA-scaled forecast ranges against the current ones (docs/inflation_ranges.md)
     calibration.py the published 80% and 50% ranges and the comparison behind them (docs/inflation_calibration.md)
+    rewind.py      forecasts from an edited history of core, energy and oil prices (the site's Past prices section)
     recursive.py   recursive least squares
 tests/           offline tests (parsers on real file formats, maths, look-ahead checks)
 ```

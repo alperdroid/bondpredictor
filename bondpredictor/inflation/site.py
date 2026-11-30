@@ -287,6 +287,33 @@ def scenario_data(responses: dict) -> dict:
     return out
 
 
+def rewind_data(result: dict) -> dict:
+    """The past-prices dashboard (rewind.py): editable months, actual changes, presets and model responses."""
+    from .rewind import SERIES, summarise
+
+    summ = summarise(result)
+    out = {"series": [{"key": s.key, "label": s.label, "grid": list(s.grid), "note": s.note} for s in SERIES], "econ": {}}
+    for c, meta in result["meta"].items():
+        win = meta["window"]
+        months = {k: [str(m) for m in v] for k, v in win.items()}
+        presets = []
+        for p, edits in meta["presets"]:
+            vals = {k: [0.0] * len(v) for k, v in win.items()}
+            for (k, m), v in edits.items():
+                vals[k][win[k].index(m)] = _r(v, 3)
+            presets.append({"key": p.key, "label": p.label, "blurb": p.blurb, "values": vals})
+        resp = {}
+        for h, models in summ[c]["models"].items():
+            resp[str(h)] = {m: {"base": _r(r["base"], 3),
+                                "curves": {k: [[_r(v, 3) for v in cv] for cv in curves] for k, curves in r["curves"].items()}}
+                            for m, r in models.items()}
+        out["econ"][c] = {"months": months, "actual": {k: [_r(v, 3) for v in a] for k, a in meta["actual"].items()},
+                          "weights": {k: _r(v, 3) for k, v in meta["weights"].items()}, "origin": meta["origin"],
+                          "presets": presets, "resp": resp,
+                          "check": [{**ck, "joint": _r(ck["joint"], 3), "additive": _r(ck["additive"], 3)} for ck in summ[c]["check"]]}
+    return out
+
+
 def previous_data(html: str) -> dict:
     """The data embedded in a page built by ``render``."""
     marker = "const DATA = "

@@ -387,6 +387,11 @@ def cmd_site(args):
                      surveys=pd.read_csv(args.surveys) if Path(args.surveys).exists() else None,
                      weights=pd.read_csv(res_dir / "weights.csv") if (res_dir / "weights.csv").exists() else None,
                      regimes=pd.read_pickle(res_dir / "regimes.pkl") if (res_dir / "regimes.pkl").exists() else None)
+    rewind_path = res_dir / "rewind.pkl"
+    if rewind_path.exists():  # the past-prices dashboard (python -m bondpredictor.inflation rewind)
+        from .site import rewind_data
+
+        data["rewind"] = rewind_data(pd.read_pickle(rewind_path))
     (res_dir / "site.json").write_text(json.dumps(data))
     out = write_site(data, Path(args.template), Path(args.out))
     print(f"wrote {out} ({out.stat().st_size / 1e6:.2f} MB)")
@@ -607,6 +612,21 @@ def cmd_calibrate(args):
     print(f"wrote {args.report}")
 
 
+def cmd_rewind(args):
+    """What if past prices had been different: the forecasts of every model from edited price histories (rewind.py)."""
+    from ..data import Downloader as DL
+    from .data import build_data
+    from .rewind import run
+
+    data = build_data(tuple(args.countries), dl=DL(cache_dir=args.cache, offline=True), end=args.end)
+    t0 = time.time()
+    res = run(data, tuple(args.countries), tuple(args.horizons), n_jobs=args.jobs,
+              log=lambda m: print(f"[{time.time() - t0:6.0f}s] {m}", flush=True))
+    out = Path(args.results) / "rewind.pkl"
+    pd.to_pickle(res, out)
+    print(f"wrote {out} ({len(res['forecasts'])} model series)")
+
+
 def cmd_caps(args):
     """The UK energy-price-cap study (cap_study.py): backtest with and without the offset, docs/inflation_caps.md."""
     from dataclasses import replace
@@ -813,6 +833,14 @@ def build_parser():
     rn.add_argument("--start", default="1999-01", help="first origin of the volatility scales")
     rn.add_argument("--report", default="docs/inflation_ranges.md")
     rn.set_defaults(func=cmd_ranges)
+
+    rw = sub.add_parser("rewind", parents=[common], help="forecasts from edited past prices (the page's rewind dashboard)")
+    rw.add_argument("--results", default="output/inflation")
+    rw.add_argument("--end", default=None, help="last month of the data (default: last month)")
+    rw.add_argument("--horizons", nargs="+", type=int, default=[3, 6, 12, 24])
+    rw.add_argument("--jobs", type=int, default=4)
+    rw.add_argument("--cache", default="data/cache")
+    rw.set_defaults(func=cmd_rewind)
 
     cb = sub.add_parser("calibrate", parents=[common], help="80%% and 50%% ranges that cover what they claim")
     cb.add_argument("--results", default="output/inflation")
