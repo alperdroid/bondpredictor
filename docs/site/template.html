@@ -222,7 +222,17 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: 0.45; }
 .delta-pill { font: 600 0.9rem var(--font-mono); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rule); background: var(--paper-2); margin-bottom: 6px; }
 .agree { font-size: 0.875rem; color: var(--ink-2); }
 .rw-bars svg .hit { cursor: ns-resize; touch-action: none; }
-@media (min-width: 901px) { .rw-out { position: sticky; top: 76px; } }
+@media (min-width: 901px) and (min-height: 940px) { .rw-out { position: sticky; top: 76px; } }
+.rw-bar { position: sticky; bottom: 12px; z-index: 5; margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+  justify-content: space-between; background: var(--card); border: 1px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 10px 14px; font-size: 0.9rem; }
+.rw-bar[hidden] { display: none; }
+.rw-out { scroll-margin-top: 80px; }
+.rw-bar b.base { color: var(--accent); font-size: 1.15rem; }
+.rw-bar b.scen { color: var(--heat); font-size: 1.15rem; }
+.rw-bar .reset { white-space: nowrap; }
+.rw-lvl { padding-top: 8px !important; color: var(--ink-3); font: 0.72rem var(--font-mono); white-space: nowrap; }
+.rw-lvl.on { color: var(--heat); }
 .rw-table { border-collapse: collapse; width: 100%; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .rw-table th, .rw-table td { padding: 3px 3px; text-align: right; vertical-align: top; }
 .rw-table th:first-child, .rw-table td:first-child { text-align: left; white-space: nowrap; padding-top: 8px; color: var(--ink-2); }
@@ -232,6 +242,12 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: 0.45; }
 .rw-in { box-sizing: border-box; width: 100%; min-width: 0; max-width: 92px; font: 500 0.8rem var(--font-mono); padding: 5px 6px; border: 1px solid var(--rule);
   border-radius: 6px; background: var(--card); color: var(--ink); text-align: right; }
 .rw-in:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.rw-in { appearance: textfield; -moz-appearance: textfield; padding: 5px 5px; }
+.rw-in::-webkit-outer-spin-button, .rw-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.rw-grid { grid-template-columns: minmax(0, 430px) minmax(0, 1fr); }
+@media (max-width: 900px) { .rw-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 400px) { .rw-table th, .rw-table td { padding: 3px 1px; } .rw-in { font-size: 0.72rem; padding: 5px 3px; }
+  .rw-table td:first-child { font-size: 0.74rem; } .rw-lvl { font-size: 0.66rem; } .rw-table thead th { font-size: 0.6rem; letter-spacing: 0.02em; } }
 .rw-in.on { border-color: var(--heat); box-shadow: inset 0 0 0 1px var(--heat); color: var(--heat); }
 .rw-hint { display: block; font: 0.64rem var(--font-mono); color: var(--ink-3); margin-top: 2px; white-space: nowrap; }
 .rw-na { display: inline-block; padding-top: 6px; color: var(--ink-3); }
@@ -393,7 +409,7 @@ footer .wrap { padding-block: 22px 40px; display: flex; flex-wrap: wrap; gap: 8p
         </div>
         <div class="seg" id="rw-h" role="group" aria-label="Horizon"></div>
       </div>
-      <div class="lab-grid">
+      <div class="lab-grid rw-grid">
         <div class="panel stack">
           <div class="stack" style="gap:8px">
             <span class="ctl-label">Monthly change, %: type your own</span>
@@ -433,6 +449,7 @@ footer .wrap { padding-block: 22px 40px; display: flex; flex-wrap: wrap; gap: 8p
           <p class="small muted" id="rw-fine"></p>
         </div>
       </div>
+      <div class="rw-bar" id="rw-bar" hidden aria-live="polite"><span id="rw-bar-text"></span><button class="reset" type="button" id="rw-bar-go">Show the chart</button></div>
     </div>
   </section>
 
@@ -1176,24 +1193,27 @@ function rwSyncTable() {
     const k = inp.dataset.k, i = +inp.dataset.i, a = E.actual[k][i], sh = rwShift(k, i), nd = RW_ND[k];
     if (inp !== document.activeElement) inp.value = fixed(a + sh, nd);
     inp.classList.toggle("on", sh !== 0);
-    const lv = rwLevel(k, i), base = k === "oil" ? E.oil_level?.[i] : null;
-    const hint = inp.nextElementSibling;
-    const parts = [];
-    if (sh !== 0) parts.push(`was ${a >= 0 ? "" : MINUS}${Math.abs(a).toFixed(nd)}`);
-    if (lv != null) parts.push(sh !== 0 || Math.abs(lv - base) > 0.5 ? `${fmtLevel(lv)}` : fmtLevel(base));
-    hint.textContent = parts.join(" · ");
+    inp.nextElementSibling.textContent = sh !== 0 ? `was ${a >= 0 ? "" : MINUS}${Math.abs(a).toFixed(nd)}` : "";
+  }
+  for (const td of $("#rw-table").querySelectorAll("td.rw-lvl")) {
+    const i = +td.dataset.i, base = E.oil_level?.[i], lv = i >= 0 ? rwLevel("oil", i) : null;
+    td.textContent = lv == null ? "" : fmtLevel(lv);
+    td.classList.toggle("on", lv != null && Math.abs(lv - base) > 0.5);
+    td.title = lv == null ? "" : `Actual ${fmtLevel(base)}`;
   }
 }
 function renderRwTable() {
   const E = rwE(), keys = RW.series.map(r => r.key).filter(k => E.months[k]);
   const all = [...new Set(keys.flatMap(k => E.months[k]))].sort();
   const tbl = $("#rw-table"); tbl.replaceChildren();
+  const lvl = keys.includes("oil") && (E.oil_level || []).length;
   const head = el("tr", {}, el("th", { text: "Month" }), ...keys.map(k => el("th", { "data-k": k, class: k === state.rw.series ? "sel" : "" },
-    el("button", { type: "button", text: RWS[k].label, title: `Show ${RWS[k].label} in the chart`, onclick: () => rwPick(k) }))));
+    el("button", { type: "button", text: RWS[k].label, title: `Show ${RWS[k].label} in the chart`, onclick: () => rwPick(k) }))),
+    ...(lvl ? [el("th", { text: `Brent, ${E.currency}`, title: "The oil price your edits imply (monthly average)" })] : []));
   tbl.append(el("thead", {}, head));
   const body = el("tbody");
   for (const m of all) {
-    const row = el("tr", {}, el("td", { text: fmtYM(m) }));
+    const md = ym(m), row = el("tr", {}, el("td", { text: `${MONTHS[md.getMonth()]} ’${String(md.getFullYear()).slice(2)}`, title: fmtYM(m) }));
     for (const k of keys) {
       const i = E.months[k].indexOf(m);
       if (i < 0) {
@@ -1213,15 +1233,17 @@ function renderRwTable() {
         renderRwPresets(); renderRewindOut(); rwSyncTable();
       });
       inp.addEventListener("change", () => { inp.value = fixed(a + rwShift(k, i), nd); rwSyncTable(); });
+      inp.addEventListener("wheel", () => { if (document.activeElement === inp) inp.blur(); }, { passive: true });
       inp.addEventListener("focus", () => { if (state.rw.series !== k) rwPick(k); state.rw.sel = i; renderRwBars(); });
       row.append(el("td", {}, inp, el("span", { class: "rw-hint" })));
     }
+    if (lvl) { const i = E.months.oil.indexOf(m); row.append(el("td", { class: "rw-lvl", "data-i": i })); }
     body.append(row);
   }
   tbl.append(body);
   rwSyncTable();
   const lim = keys.map(k => `${RWS[k].label.toLowerCase().replace("cpi", "CPI")} ±${RWS[k].grid.at(-1)}`).join(", ");
-  $("#rw-table-note").textContent = `Core and energy CPI: seasonally adjusted monthly change, as the models see it. Oil: Brent's monthly average change in ${PLACE[state.econ]}'s currency, with the price it implies underneath. ` +
+  $("#rw-table-note").textContent = `Core and energy CPI: seasonally adjusted monthly change, as the models see it. Oil: change in Brent's monthly average in ${PLACE[state.econ]}'s currency; the last column is the price your edits imply. ` +
     `Each month can move up to ${lim} points from the actual (the range the models were run on); "–": not published yet.`;
 }
 function renderRwPresets() {
@@ -1246,10 +1268,14 @@ function renderRewindOut() {
   $("#rw-now").replaceChildren(...(Math.abs(nowShift) > 0.005
     ? [`Inflation in ${fmtM(last.d)}: `, el("b", { text: pct(last.v) }), " actual, ", el("b", { text: pct(last.v + nowShift) }), " with these prices."]
     : [`Inflation in ${fmtM(last.d)}: `, el("b", { text: pct(last.v) }), nEd ? ". Oil edits do not change past consumer prices." : "."]));
+  $("#rw-bar-text").replaceChildren(...(nEd
+    ? [`${fmtM(cur.d)}, ${h} months ahead: `, el("b", { class: "base", text: pct(cur.base) }), " now → ", el("b", { class: "scen", text: pct(cur.value) }),
+       ` with your prices (${ppv(dlt)}).` + (Math.abs(nowShift) > 0.005 ? ` Inflation in ${fmtM(last.d)}: ${pct(last.v)} → ${pct(last.v + nowShift)}.` : "")]
+    : [`${fmtM(cur.d)}, ${h} months ahead: `, el("b", { class: "base", text: pct(cur.base) }), ". Change any month above and the forecast with your prices appears here."]));
   const others = cur.n - cur.up - cur.down;
   $("#rw-agree").textContent = nEd
     ? `${cur.up} of ${cur.n} models raise the forecast, ${cur.down} lower it${others ? ` and ${others} barely ${others === 1 ? "moves" : "move"}` : ""}.`
-    : "Edit a month or pick a ready-made history to see how the forecast responds.";
+    : "Type a value in the table, drag a bar or use a shortcut to see how the forecast responds.";
   $("#rw-legend").replaceChildren(
     el("span", {}, Object.assign(el("i", { class: "key-line" }), { style: "color:var(--ink)" }), "Actual"),
     el("span", {}, Object.assign(el("i", { class: "key-line" }), { style: "color:var(--heat);border-top-style:dashed" }), "With your prices"),
@@ -1328,7 +1354,7 @@ function renderRewindOut() {
   }
   const gap = d3.max(E.check.filter(ck => ck.h === h), ck => Math.abs(ck.joint - ck.additive)) || 0;
   $("#rw-fine").textContent = `The 13 models keep what they learned from the actual data; only the prices they see change. Nothing else moves (wages, surveys, producer prices, other economies), and the models learned correlations, not causes. ` +
-    `The change is the median model's, added to the published forecast. The page adds up the effect of each edited month; solved in one go, the ready-made histories differ from that sum by at most ${gap.toFixed(2)} points at this horizon. Prices as published by the end of ${fmtYM(E.origin)}.`;
+    `The change is the median model's, added to the published forecast. The page adds up the effect of each edited month; solved in one go, the shortcuts differ from that sum by at most ${gap.toFixed(2)} points at this horizon. Prices as published by the end of ${fmtYM(E.origin)}.`;
 }
 function renderRewind() {
   if (!RW) return;
@@ -1701,6 +1727,10 @@ function boot() {
   if (RW) {
     segmented($("#rw-h"), H.map(v => ({ value: v, label: `${v} months` })), state.rw.h, v => { state.rw.h = v; renderRewindOut(); });
     $("#rw-reset").addEventListener("click", () => { state.rw.sel = null; rwSetPreset(null); });
+    $("#rw-bar-go").addEventListener("click", () => $(".rw-out").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }));
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([en]) => { $("#rw-bar").hidden = en.isIntersecting; }, { rootMargin: "-70px 0px 0px 0px" }).observe($(".rw-out .readout"));
+    }
     renderRewind();
   } else { $("#rewind").remove(); $("#nav-rewind").remove(); }
   const finish = guilloche();
