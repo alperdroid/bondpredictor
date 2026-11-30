@@ -13,11 +13,22 @@ from .regimes import LIVE_POOL, WEIGHTED, weighted_backtest, with_history
 CODES = ("US", "UK", "JP", "EA")
 HORIZONS = (3, 6, 12, 24)
 PLACES = {"US": "US", "UK": "UK", "JP": "Japan", "EA": "Euro area"}
+IN = {"US": "the US", "UK": "the UK", "JP": "Japan", "EA": "the euro area"}
 SHOWN = ("rw", "ar", "ucsv", "sarima", "airline", "ens:median13", WEIGHTED)
 NAMES = {"rw": "No change", "ar": "AR-type (own inflation)", "ucsv": "UCSV", "sarima": "Seasonal ARIMA (orders by AIC)",
          "airline": "Seasonal ARIMA, airline model (0,1,1)(0,1,1)", "ens:median13": "Median of the 13 models",
          WEIGHTED: "Weighted combination (adopted)", WEIGHTED + "+sarima": "Weighted combination, seasonal ARIMA in the pool"}
 POOL13 = tuple(m for m in LIVE_POOL if m not in ("rw", "ucsv", "ar"))
+
+
+def _and(xs) -> str:
+    xs = [str(x) for x in xs]
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
+def _or(xs) -> str:
+    xs = [str(x) for x in xs]
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " or " + xs[-1]
 
 
 def _target_window(index: pd.PeriodIndex, h: int, lo: str | None, hi: str | None) -> np.ndarray:
@@ -95,27 +106,52 @@ def render(S: dict) -> str:
           "on 100 x log CPI, orders chosen by AIC every 12 months (p and q up to 2, P and Q up to 1), coefficients "
           "re-estimated every month on an expanding window from 1960, forecasts iterated month by month and turned "
           "into the y/y rate.  Real time like every other model: each origin uses the prices published by then.", ""]
-    s3 = avg.loc[3]
-    L += [f"* **Three months ahead it is a strong benchmark**: {s3['sarima']:.2f} of the no-change error on average "
-          f"over the four economies, against {s3['ar']:.2f} for the AR-type benchmark and {s3['ucsv']:.2f} for the UCSV; "
-          f"the median of the 13 models scores {s3['ens:median13']:.2f}.  Iterating month by month gets the base effect "
-          "right by construction." if s3["sarima"] < min(s3["ar"], s3["ucsv"]) else
-          f"* **Three months ahead**: {s3['sarima']:.2f} of the no-change error on average, against {s3['ar']:.2f} for "
-          f"the AR-type benchmark and {s3['ucsv']:.2f} for the UCSV; the median of the 13 models scores "
-          f"{s3['ens:median13']:.2f}."]
-    s24 = avg.loc[24]
-    L += [f"* **Further out it falls behind**: {avg.loc[12, 'sarima']:.2f} at 12 months and {s24['sarima']:.2f} at 24, "
-          f"against {avg.loc[12, 'ucsv']:.2f} and {s24['ucsv']:.2f} for the UCSV.  Fixed coefficients estimated over "
-          "the whole sample since 1960 carry the persistence of the 1970s; the UCSV's trend adapts."
-          if s24["sarima"] > s24["ucsv"] else
-          f"* **Further out**: {avg.loc[12, 'sarima']:.2f} at 12 months and {s24['sarima']:.2f} at 24, against "
-          f"{avg.loc[12, 'ucsv']:.2f} and {s24['ucsv']:.2f} for the UCSV."]
+    H = list(avg.index)
+
+    def seq(m, T=avg):
+        return _and([f"{T.loc[h, m]:.2f}" for h in H])
+
+    best = [h for h in H if avg.loc[h, "sarima"] < min(avg.loc[h, "ar"], avg.loc[h, "ucsv"])]
+    L += [f"* **Against the other benchmarks** (origins since 2000, averaged over the four economies): {seq('sarima')} "
+          f"of the no-change error at {_and(H)} months, against {seq('ar')} for the AR-type benchmark and "
+          f"{seq('ucsv')} for the UCSV; " + (f"the lowest of the three at {_and(best)} months." if best else
+                                              "never the lowest of the three."),
+          f"* **Against the models**: the median of the 13 models scores {seq('ens:median13')}, the weighted "
+          f"combination {seq(WEIGHTED)}.  The seasonal ARIMA sees only the price level."]
+    if "airline" in t.columns:
+        a80 = tabs["1980"].groupby(level=1).mean()
+        L.append(f"* **Airline model** ((0,1,1)(0,1,1), the same for every economy, no order search): {seq('airline')} "
+                 f"since 2000, against {seq('sarima')} with the orders chosen by AIC; since 1980 (US, UK, Japan) "
+                 f"{seq('airline', a80)} against {seq('sarima', a80)}.")
+    t80 = tabs["1980"]
+
+    def where(T, test):
+        hits = {c: [h for h in HORIZONS if (c, h) in T.index and test(T.loc[(c, h)])] for c in CODES}
+        return _and([f"{IN[c]} " + ("at every horizon" if len(v) == len(HORIZONS) else f"at {_and(v)} months")
+                     for c, v in hits.items() if v]) if any(hits.values()) else ""
+
+    low = where(t, lambda r: r["sarima"] < min(r["ar"], r["ucsv"]))
+    beats = where(t80, lambda r: r["sarima"] < r[WEIGHTED])
+    worse = where(t80, lambda r: r["sarima"] > 1)
+    L.append("* **By economy**: below both the AR-type benchmark and the UCSV since 2000 in " + (low or "no economy") + "."
+             + (f"  Since 1980 it beats the weighted combination in {beats}." if beats else "")
+             + (f"  It is worse than no change since 1980 in {worse}." if worse else ""))
     p = S["pool"]
-    verdict = "joins the pool" if S["adopt"] else "stays out of the pool, shown as a benchmark"
-    L += [f"* **In the weighted combination** (rule fixed before the run, `sarima.py`): with it the combination scores "
-          f"{p['2000'][0]:.3f} against {p['2000'][1]:.3f} since 2000 (to 2012: {p['to 2012'][0]:.3f} against "
-          f"{p['to 2012'][1]:.3f}; from 2013: {p['from 2013'][0]:.3f} against {p['from 2013'][1]:.3f}) and "
-          f"{p['1980'][0]:.3f} against {p['1980'][1]:.3f} since 1980, averaged over the cells.  So it {verdict}.", ""]
+
+    def pair(k):
+        a, b = p[k]
+        tie = f" (higher by {a - b:.5f})" if a > b else f" (lower by {b - a:.5f})"
+        return f"{a:.3f} against {b:.3f}" + (tie if round(a, 3) == round(b, 3) else "")
+
+    names = {"2000": "since 2000", "to 2012": "to 2012", "from 2013": "from 2013", "1980": "since 1980"}
+    better = [names[k] for k in p if p[k][0] < p[k][1]]
+    notbetter = [names[k] for k in p if p[k][0] >= p[k][1]]
+    verdict = ("lower in every window, so it joins the pool." if S["adopt"] else
+               f"lower {_and(better)} but not {_or(notbetter)}, so it stays out of the pool and is shown as a benchmark."
+               if better else "lower in no window, so it stays out of the pool and is shown as a benchmark.")
+    L += [f"* **In the weighted combination** (rule fixed before the run, `sarima.py`: lower since 2000, in each half "
+          f"and since 1980): with it the combination scores {pair('2000')} since 2000 (to 2012: {pair('to 2012')}; "
+          f"from 2013: {pair('from 2013')}) and {pair('1980')} since 1980, averaged over the cells.  That is {verdict}", ""]
     cols = [m for m in SHOWN if m in t.columns] + [WEIGHTED + "+sarima"]
 
     def table(T, title):

@@ -30,7 +30,7 @@ HORIZONS = (3, 6, 12, 24)
 INDEX = {"US": "CPI", "UK": "CPI", "JP": "CPI", "EA": "HICP"}
 
 SHORT = {
-    "rw": "No change", "ucsv": "UCSV trend", "ar": "AR benchmark", "ridge": "Ridge", "adalasso": "Adaptive lasso",
+    "rw": "No change", "ucsv": "UCSV trend", "ar": "AR benchmark", "sarima": "Seasonal ARIMA", "ridge": "Ridge", "adalasso": "Adaptive lasso",
     "enet": "Elastic net", "di": "Factor model (PCA)", "3prf": "Three-pass filter", "csr": "Subset regression",
     "krr": "Kernel ridge", "rf": "Random forest", "lgbm": "Gradient boosting", "mrf": "Macro random forest",
     "bart": "BART", "hnn": "Hemisphere net", "mlp": "Neural net (MLP)", "panel:ridge": "Pooled ridge",

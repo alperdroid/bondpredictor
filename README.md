@@ -319,6 +319,8 @@ python -m bondpredictor.inflation pilot --jobs 4         # nowcast, bottom-up an
 python -m bondpredictor.inflation forecast --jobs 4      # latest forecasts, incl. the weighted and the combined forecast
 python -m bondpredictor.inflation regimes                # regime study and model weights -> docs/inflation_regimes.md
 python -m bondpredictor.inflation caps                   # UK energy price cap, with and without -> docs/inflation_caps.md
+python -m bondpredictor.inflation sarima --jobs 4        # seasonal ARIMA benchmark from 1972; --study -> docs/inflation_sarima.md
+python -m bondpredictor.inflation ranges                 # 80% ranges, current vs GARCH-scaled -> docs/inflation_ranges.md
 python -m bondpredictor.inflation foundation             # tier 2: Chronos / TimesFM zero-shot (downloads weights)
 python -m bondpredictor.inflation deep                   # tier 2: global deep time-series nets (slow; optional)
 python -m bondpredictor.inflation report                 # docs/inflation_report.md (+ .csv)
@@ -414,7 +416,7 @@ measures were adopted in November 2026 after the transformation study
 
 | | Model | Reference |
 |---|---|---|
-| Benchmarks | random walk; UCSV (particle filter, γ fixed); AR-type regression on own-inflation terms | Atkeson–Ohanian 2001; Stock–Watson 2007 |
+| Benchmarks | random walk; UCSV (particle filter, γ fixed); AR-type regression on own-inflation terms; seasonal ARIMA on the price level (orders by AIC; shown, not in the combination) | Atkeson–Ohanian 2001; Stock–Watson 2007; Box–Jenkins 1970 |
 | Shrinkage | ridge; adaptive lasso; elastic net | Medeiros et al. 2021 (JBES) |
 | Factors / combinations | diffusion index (PCA); three-pass regression filter; complete subset regression | Stock–Watson 2002; Kelly–Pruitt 2015; Elliott–Gargano–Timmermann 2013 |
 | Non-linear | kernel ridge; random forest; gradient boosting (LightGBM) | Goulet Coulombe et al. 2022 (JAE); Medeiros et al. 2021 |
@@ -588,6 +590,34 @@ Further results:
   months gain nothing.  So the offset is used at 3 months only; the joint
   rule as written would have rejected it.  The January 2027 cap (electricity +18.6%, gas +33.0%,
   announced in November) adds 0.75 points to the 3-month forecast.
+* **A seasonal ARIMA is now a fourth benchmark, not part of the
+  combination** (`docs/inflation_sarima.md`, `bondpredictor/inflation/sarima.py`).
+  The Box-Jenkins model of the price level, ARIMA(p,1,q)(P,1,Q)12 on log CPI
+  not seasonally adjusted, has its orders chosen by AIC every year and its
+  coefficients re-estimated every month.  Its forecasts are iterated to the
+  y/y rate and backtested in real time from 1972 (euro area 2001).  Since
+  2000 it scores 0.81, 0.83, 0.91 and 0.85 of the no-change error at 3, 6, 12
+  and 24 months, on average over the four economies.  That is level with the
+  UCSV (0.80, 0.82, 0.92, 0.84) and the AR-type benchmark, and the best of the
+  three at 12 months.  It is strongest in the UK, where it is the best
+  benchmark at every horizon and, since 1980, beats the weighted combination
+  at 6 to 24 months.  The 13 models' median is well ahead at 3 and 6 months
+  (0.68, 0.75).  A rule set before the run required the weighted
+  combination's error to be lower with the seasonal ARIMA in the pool since
+  2000, in each half and since 1980.  It failed: the error was lower to 2012
+  and since 1980, the same to three decimals since 2000 (0.780) and higher
+  from 2013.
+* **Ranges scaled by GARCH volatility do not beat the current ones**
+  (`docs/inflation_ranges.md`, `bondpredictor/inflation/garch.py`).  The
+  GARCH-scaled range divides each past error by the volatility a GARCH(1,1)
+  on monthly inflation expected at the time, then scales the 10th and 90th
+  percentiles back up by the volatility expected now.  It is wider (2.70
+  against 2.37 points) and covers more outcomes (71% against 68% for an 80%
+  range).  But its interval score, which charges for width and for misses,
+  is higher: 5.74 against 5.70 overall, and higher in each half.  By the rule
+  set before the comparison, the published ranges stay as they are.  A
+  simpler EWMA scaling ties (5.70).  Both kinds of range are too narrow: about
+  70% of outcomes fall inside the 80% range.
 * **Japan's bottom-up headline no longer passes.**  Against the improved
   weighted combination it is level on average over the four horizons
   (better at 3 and 12 months, worse at 6 and 24), so by the rule Japan's
@@ -758,6 +788,9 @@ bondpredictor/
     regime_study.py  the tests behind it and docs/inflation_regimes.md
     caps.py        announced UK energy price changes as known future inflation (target offset)
     cap_study.py   the backtest behind it and docs/inflation_caps.md
+    sarima.py      seasonal ARIMA (Box-Jenkins) benchmark on the price level
+    sarima_study.py  its comparison with the other benchmarks and docs/inflation_sarima.md
+    garch.py       GARCH- and EWMA-scaled forecast ranges against the current ones (docs/inflation_ranges.md)
     recursive.py   recursive least squares
 tests/           offline tests (parsers on real file formats, maths, look-ahead checks)
 ```

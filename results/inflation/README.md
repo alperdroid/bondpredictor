@@ -32,3 +32,8 @@ rerun the same way, with the euro-area nowcast built from the German, French, It
 Since 29 November 2026 the UK 3-month series of the 13 ML models from January 2019 net the announced
 energy price changes (Ofgem's cap, the Energy Price Guarantee) out of the target (`backtest.CAP_HORIZONS`,
 `docs/inflation_caps.md`); nothing was announced before February 2019, so earlier origins are unchanged.
+
+Since 30 November 2026 the backtest and history files also hold the seasonal ARIMA benchmark (`sarima`,
+`sarima.py`), every economy and horizon from 1972-01 (euro area 2001-01).  It was run separately
+(`python -m bondpredictor.inflation sarima`) and copied in; nothing else in the files changed.  It is shown as a
+benchmark and is not in the weighted combination (`docs/inflation_sarima.md`).
