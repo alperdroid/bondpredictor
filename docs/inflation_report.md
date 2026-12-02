@@ -744,21 +744,21 @@ Every model refitted on all realised data and applied at each economy's latest C
 |---|---|---|---|---|
 | Random walk (no change) | 3.94 | 3.94 | 3.94 | 3.94 |
 | UCSV (Stock-Watson) | 4.18 | 3.17 | 3.39 | 3.39 |
-| Ridge | 3.45 | 2.14 | 2.05 | 2.68 |
-| Complete subset regression | 3.91 | 3.17 | 3.17 | 2.14 |
-| Kernel ridge (RBF) | 3.38 | 2.14 | 1.87 | 2.16 |
-| Gradient boosting (LightGBM) | 2.87 | 2.13 | 2.15 | 2.74 |
-| Macroeconomic random forest | 3.81 | 3.06 | 2.85 | 1.84 |
-| Hemisphere neural net | 3.37 | 2.45 | 2.04 | 1.89 |
-| Plain neural net (MLP) | 3.36 | 2.43 | 2.06 | 1.70 |
-| Mean of non-linear ML | 3.32 | 2.40 | 1.93 | 2.23 |
-| ½ non-linear ML + ½ UCSV | 3.75 | 2.78 | 2.66 | 2.81 |
-| Median of all models | 3.38 | 2.27 | 2.05 | 2.24 |
-| Weighted combination, worst quarter left out | 3.51 | 2.45 | 2.65 | 2.44 |
-| Part: models with the nowcast | 3.31 | 2.02 | 1.81 | 2.60 |
-| Part: bottom-up | 3.57 | 2.42 | 2.53 | 2.60 |
-| Part: nowcast models around the survey path | 3.67 | 2.74 | 1.93 | 2.33 |
-| Headline combination (US: nowcast, bottom-up, survey; euro area to 6 months: flash nowcast, bottom-up, survey) | 3.52 | 2.39 | 2.09 | 2.51 |
+| Ridge | 3.46 | 2.22 | 2.02 | 2.67 |
+| Complete subset regression | 3.93 | 3.19 | 3.17 | 2.16 |
+| Kernel ridge (RBF) | 3.39 | 2.16 | 1.91 | 2.16 |
+| Gradient boosting (LightGBM) | 3.05 | 2.08 | 1.88 | 2.56 |
+| Macroeconomic random forest | 3.84 | 3.19 | 3.04 | 1.93 |
+| Hemisphere neural net | 3.19 | 2.40 | 2.18 | 1.92 |
+| Plain neural net (MLP) | 3.30 | 2.31 | 1.88 | 1.83 |
+| Mean of non-linear ML | 3.34 | 2.55 | 2.35 | 2.09 |
+| ½ non-linear ML + ½ UCSV | 3.76 | 2.86 | 2.87 | 2.74 |
+| Median of all models | 3.43 | 2.31 | 2.02 | 2.16 |
+| Weighted combination, worst quarter left out | 3.51 | 2.53 | 2.65 | 2.45 |
+| Part: models with the nowcast | 3.29 | 2.09 | 1.90 | 2.55 |
+| Part: bottom-up | 3.54 | 2.43 | 2.55 | 2.52 |
+| Part: nowcast models around the survey path | 3.66 | 2.65 | 2.13 | 2.20 |
+| Headline combination (US: nowcast, bottom-up, survey; euro area to 6 months: flash nowcast, bottom-up, survey) | 3.49 | 2.39 | 2.19 | 2.43 |
 | TimesFM 3.0 + macro covariates | 3.66 | 3.39 | 3.12 | 2.88 |
 | TimesFM 3.0 + covariates, 80% band | 2.9 to 4.3 | 2.4 to 4.4 | 1.9 to 4.5 | 1.4 to 4.6 |
 
@@ -768,17 +768,17 @@ Every model refitted on all realised data and applied at each economy's latest C
 |---|---|---|---|---|
 | Random walk (no change) | 3.58 | 3.58 | 3.58 | 3.58 |
 | UCSV (Stock-Watson) | 4.05 | 4.16 | 4.26 | 4.26 |
-| Ridge | 4.58 | 4.17 | 4.06 | 3.21 |
-| Complete subset regression | 4.67 | 4.17 | 4.07 | 3.10 |
-| Kernel ridge (RBF) | 4.42 | 3.93 | 3.99 | 3.21 |
-| Gradient boosting (LightGBM) | 4.61 | 4.10 | 3.18 | 2.25 |
-| Macroeconomic random forest | 4.66 | 3.86 | 3.55 | 2.79 |
-| Hemisphere neural net | 4.30 | 3.78 | 3.41 | 2.76 |
-| Plain neural net (MLP) | 4.37 | 3.84 | 3.62 | 2.75 |
-| Mean of non-linear ML | 4.43 | 3.92 | 3.58 | 2.83 |
-| ½ non-linear ML + ½ UCSV | 4.24 | 4.04 | 3.92 | 3.55 |
-| Median of all models | 4.49 | 4.05 | 3.99 | 3.00 |
-| Weighted combination, worst quarter left out | 4.45 | 4.04 | 3.84 | 3.19 |
+| Ridge | 4.58 | 4.15 | 3.98 | 3.19 |
+| Complete subset regression | 4.71 | 4.20 | 4.06 | 3.20 |
+| Kernel ridge (RBF) | 4.43 | 3.80 | 3.90 | 3.15 |
+| Gradient boosting (LightGBM) | 4.34 | 3.95 | 3.03 | 2.26 |
+| Macroeconomic random forest | 4.64 | 4.01 | 3.42 | 2.51 |
+| Hemisphere neural net | 4.34 | 3.75 | 3.41 | 2.47 |
+| Plain neural net (MLP) | 4.26 | 3.83 | 3.53 | 3.05 |
+| Mean of non-linear ML | 4.42 | 3.71 | 3.01 | 2.72 |
+| ½ non-linear ML + ½ UCSV | 4.23 | 3.94 | 3.63 | 3.49 |
+| Median of all models | 4.43 | 4.01 | 3.53 | 3.05 |
+| Weighted combination, worst quarter left out | 4.43 | 4.07 | 3.84 | 3.19 |
 | TimesFM 3.0 + macro covariates | 3.80 | 3.96 | 3.68 | 3.33 |
 | TimesFM 3.0 + covariates, 80% band | 3.1 to 4.7 | 2.9 to 5.6 | 2.1 to 6.2 | 1.5 to 6.6 |
 
@@ -788,17 +788,17 @@ Every model refitted on all realised data and applied at each economy's latest C
 |---|---|---|---|---|
 | Random walk (no change) | 2.36 | 2.36 | 2.36 | 2.36 |
 | UCSV (Stock-Watson) | 2.71 | 3.13 | 2.27 | 2.27 |
-| Ridge | 2.71 | 3.27 | 2.61 | 2.08 |
-| Complete subset regression | 2.85 | 3.13 | 3.12 | 3.18 |
-| Kernel ridge (RBF) | 2.79 | 3.18 | 2.55 | 2.37 |
-| Gradient boosting (LightGBM) | 2.65 | 3.25 | 2.76 | 2.89 |
-| Macroeconomic random forest | 2.84 | 3.04 | 2.64 | 2.20 |
-| Hemisphere neural net | 2.52 | 2.61 | 2.45 | 3.28 |
-| Plain neural net (MLP) | 2.85 | 3.61 | 2.94 | 2.84 |
-| Mean of non-linear ML | 2.65 | 3.08 | 2.32 | 2.34 |
-| ½ non-linear ML + ½ UCSV | 2.68 | 3.10 | 2.29 | 2.31 |
-| Median of all models | 2.76 | 3.13 | 2.61 | 2.37 |
-| Weighted combination, worst quarter left out | 2.72 | 3.18 | 2.45 | 2.51 |
+| Ridge | 2.61 | 3.14 | 2.24 | 2.09 |
+| Complete subset regression | 2.81 | 3.14 | 2.96 | 3.13 |
+| Kernel ridge (RBF) | 2.79 | 3.16 | 2.42 | 2.54 |
+| Gradient boosting (LightGBM) | 2.60 | 3.27 | 2.04 | 2.89 |
+| Macroeconomic random forest | 2.75 | 3.27 | 2.37 | 2.04 |
+| Hemisphere neural net | 2.63 | 2.45 | 2.19 | 3.36 |
+| Plain neural net (MLP) | 2.81 | 3.37 | 2.99 | 3.20 |
+| Mean of non-linear ML | 2.70 | 3.11 | 2.18 | 2.43 |
+| ½ non-linear ML + ½ UCSV | 2.71 | 3.12 | 2.22 | 2.35 |
+| Median of all models | 2.74 | 3.14 | 2.42 | 2.54 |
+| Weighted combination, worst quarter left out | 2.72 | 3.15 | 2.39 | 2.54 |
 | TimesFM 3.0 + macro covariates | 2.64 | 2.64 | 2.46 | 2.03 |
 | TimesFM 3.0 + covariates, 80% band | 1.9 to 3.5 | 1.6 to 3.9 | 1.0 to 4.2 | 0.2 to 4.1 |
 
@@ -808,16 +808,20 @@ Every model refitted on all realised data and applied at each economy's latest C
 |---|---|---|---|---|
 | Random walk (no change) | 3.95 | 3.95 | 3.95 | 3.95 |
 | UCSV (Stock-Watson) | 4.72 | 3.96 | 4.12 | 4.12 |
-| Ridge | 4.44 | 3.59 | 3.30 | 3.32 |
-| Complete subset regression | 4.35 | 3.65 | 3.18 | 2.01 |
-| Kernel ridge (RBF) | 4.25 | 3.50 | 3.17 | 2.61 |
-| Gradient boosting (LightGBM) | 4.15 | 2.92 | 2.14 | 2.49 |
-| Macroeconomic random forest | 4.26 | 3.28 | 3.24 | 2.18 |
-| Hemisphere neural net | 4.17 | 3.41 | 3.01 | 2.43 |
-| Plain neural net (MLP) | 4.10 | 3.16 | 2.78 | 2.37 |
-| Mean of non-linear ML | 4.34 | 3.26 | 2.80 | 2.51 |
-| ½ non-linear ML + ½ UCSV | 4.53 | 3.61 | 3.46 | 3.31 |
-| Median of all models | 4.26 | 3.41 | 3.17 | 2.53 |
-| Weighted combination, worst quarter left out | 4.32 | 3.50 | 3.21 | 2.66 |
+| Ridge | 4.44 | 3.58 | 3.09 | 2.69 |
+| Complete subset regression | 4.35 | 3.67 | 3.24 | 2.07 |
+| Kernel ridge (RBF) | 4.09 | 3.51 | 3.03 | 2.49 |
+| Gradient boosting (LightGBM) | 4.04 | 2.68 | 2.38 | 2.64 |
+| Macroeconomic random forest | 4.26 | 3.36 | 2.57 | 2.20 |
+| Hemisphere neural net | 4.14 | 3.57 | 3.07 | 2.51 |
+| Plain neural net (MLP) | 4.14 | 3.23 | 2.50 | 2.29 |
+| Mean of non-linear ML | 4.15 | 3.20 | 2.58 | 2.48 |
+| ½ non-linear ML + ½ UCSV | 4.43 | 3.58 | 3.35 | 3.30 |
+| Median of all models | 4.22 | 3.51 | 3.07 | 2.51 |
+| Weighted combination, worst quarter left out | 4.30 | 3.53 | 3.14 | 2.63 |
+| Part: models with the nowcast | 3.98 | 3.32 |  |  |
+| Part: bottom-up | 4.02 |  |  |  |
+| Part: nowcast models around the survey path | 3.78 |  |  |  |
+| Headline combination (US: nowcast, bottom-up, survey; euro area to 6 months: flash nowcast, bottom-up, survey) | 3.93 | 3.32 |  |  |
 | TimesFM 3.0 + macro covariates | 3.88 | 3.92 | 3.40 | 2.76 |
 | TimesFM 3.0 + covariates, 80% band | 3.2 to 4.6 | 2.9 to 5.1 | 1.9 to 5.2 | 1.0 to 5.0 |

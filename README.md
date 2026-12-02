@@ -571,8 +571,10 @@ Further results:
   (0.73 against 0.80).  In the backtest the national finals stand in for the
   flashes.  Live, the flash rates are entered in
   `data/manual/ea_flash.csv`; without them the euro-area headline stays the
-  weighted combination (as in the table below: the November flashes are due
-  on 30 November to 2 December).
+  weighted combination.  The November 2026 flashes (Germany 2.7%, France
+  3.2%, Italy 5.6%, Spain 4.1%) were entered on 2 December and moved the
+  euro-area headline from 4.3% to 3.9% at 3 months and from 3.5% to 3.3% at
+  6.
 * **UK: the announced energy price cap is known future inflation**
   (`docs/inflation_caps.md`, `bondpredictor/inflation/caps.py`).  Ofgem
   announces household electricity and gas prices about five weeks before they
@@ -756,18 +758,19 @@ What it says:
   (the surge broke past error patterns); the foundation models' own
   quantiles are the best calibrated, BART's posterior covers only ~30%.
 
-Latest forecasts, 29 November 2026, data to October (headline / TimesFM 3 +
-covariates; the headline is the combined forecast for the US and the weighted
-combination of the 13 tier-1 country models and three benchmarks elsewhere,
-until the euro-area flash estimates for November are entered; the UK 3-month
-forecast includes the January 2027 energy price cap, TimesFM's does not):
+Latest forecasts, 2 December 2026, consumer prices to October and the
+national euro-area flash estimates for November (headline / TimesFM 3 +
+covariates; the headline is the combined forecast for the US and, up to 6
+months, the euro area, and the weighted combination of the 13 tier-1 country
+models and three benchmarks elsewhere; the UK 3-month forecast includes the
+January 2027 energy price cap, TimesFM's does not):
 
 | | Latest y/y | 3 months | 12 months | 24 months |
 |---|---|---|---|---|
-| US (Oct 2026) | 3.9% | 3.5 / 3.7 (Jan 2027) | 2.1 / 3.1 (Oct 2027) | 2.5 / 2.9 (Oct 2028) |
-| UK (Oct 2026) | 3.6% | 4.5 / 3.8 (Jan 2027) | 3.8 / 3.7 (Oct 2027) | 3.2 / 3.3 (Oct 2028) |
+| US (Oct 2026) | 3.9% | 3.5 / 3.7 (Jan 2027) | 2.2 / 3.1 (Oct 2027) | 2.4 / 2.9 (Oct 2028) |
+| UK (Oct 2026) | 3.6% | 4.4 / 3.8 (Jan 2027) | 3.8 / 3.7 (Oct 2027) | 3.2 / 3.3 (Oct 2028) |
 | Japan (Oct 2026) | 2.4% | 2.7 / 2.6 (Jan 2027) | 2.4 / 2.5 (Oct 2027) | 2.5 / 2.0 (Oct 2028) |
-| Euro area (Oct 2026) | 4.0% | 4.3 / 3.9 (Jan 2027) | 3.2 / 3.4 (Oct 2027) | 2.7 / 2.8 (Oct 2028) |
+| Euro area (Oct 2026) | 4.0% | 3.9 / 3.9 (Jan 2027) | 3.1 / 3.4 (Oct 2027) | 2.6 / 2.8 (Oct 2028) |
 
 The typical 12-month error is 1.2–1.8 pp, and TimesFM's 80% bands at 12
 months are about ±1.5 pp, so treat these as central scenarios.

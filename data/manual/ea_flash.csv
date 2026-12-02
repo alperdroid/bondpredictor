@@ -1,4 +1,14 @@
 # Flash estimates of national HICP inflation (year on year, %), as published at the end of the month by
 # Destatis (DE), INSEE (FR), Istat (IT) and INE (ES).  Enter the four for the month after the latest
 # euro-area final figure; the euro-area nowcast uses them until Eurostat publishes the final figures.
+# Machine-readable sources checked on 2 December 2026 for the November flashes: INSEE BDM series 011812231 (HICP,
+# base 2025) carries the provisional French figure; Bundesbank BBDP1.M.DE.N.VPI.C.A00000.I20.A carries the German
+# CPI flash ("Estimated value"), not the HICP; INE Tempus operation 18 (IPCA) has no flash table; Istat SDMX
+# dataflow 168_760 (HICP) exists but was not confirmed to carry the provisional month.
 month,country,yoy
+# 2026-11: Destatis press release 417 (30 Nov 2026), INSEE Informations rapides 295 (27 Nov), Istat Prezzi al consumo
+# dati provvisori (30 Nov), INE indicador adelantado IPCA (27 Nov).
+2026-11,DE,2.7
+2026-11,FR,3.2
+2026-11,IT,5.6
+2026-11,ES,4.1
