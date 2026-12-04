@@ -256,6 +256,12 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: 0.45; }
 .rw-now { font-size: 0.9rem; color: var(--ink-2); }
 .rw-now b { color: var(--ink); }
 .rw-edits { font: 500 0.75rem var(--font-mono); color: var(--ink-3); }
+.t-sticky { color: var(--ink-3); font-size: 0.74rem; }
+.sticky-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; align-items: start; }
+@media (max-width: 900px) { .sticky-grid { grid-template-columns: minmax(0, 1fr); } }
+table.data td small { display: block; color: var(--ink-3); font-size: 0.7rem; }
+#sticky-table th { white-space: normal; vertical-align: bottom; }
+#sticky-table td:first-child { white-space: normal; }
 .impact { display: grid; gap: 6px; }
 .impact-row { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) 72px; align-items: center; gap: 10px; font-size: 0.85rem; }
 .impact-row .bar-cell { position: relative; height: 16px; }
@@ -522,6 +528,18 @@ footer .wrap { padding-block: 22px 40px; display: flex; flex-wrap: wrap; gap: 8p
         <div class="tbl-wrap"><table class="data" id="weights-table"></table></div>
         <p class="small muted" id="weights-note"></p>
       </div>
+      <div class="panel stack" id="sticky-panel" style="margin-top: 18px">
+        <h3>How sticky is inflation in each regime?</h3>
+        <p id="sticky-lead"></p>
+        <div class="sticky-grid">
+          <div class="stack" style="gap:8px">
+            <span class="ctl-label" id="sticky-chart-title"></span>
+            <div class="chart" id="sticky-chart" role="img"></div>
+          </div>
+          <div class="tbl-wrap"><table class="data" id="sticky-table"></table></div>
+        </div>
+        <p class="small muted" id="sticky-note"></p>
+      </div>
     </div>
   </section>
 
@@ -697,6 +715,7 @@ function setEcon(c) {
   for (const b of $("#econ-switch").children) b.setAttribute("aria-pressed", String(b.dataset.code === c));
   renderTickets(); renderOutlook(); renderLevers(); renderScenario(); renderTrack(); renderRegimes();
   state.rw.edits = {}; state.rw.preset = null; state.rw.sel = null; renderRewind();
+  renderSticky();
 }
 
 // ------------------------------------------------------------------ hero
@@ -734,7 +753,9 @@ function renderTickets() {
       el("span", { class: "t-now" }, el("b", { text: pct(e.value) }), el("small", { text: `${e.index}, ${fmtYM(e.month)}` })),
       svg.node(),
       el("span", { class: "t-next" }, `${HEAD(e.code).short}:`, el("b", { text: pct(L12.headline) }), `by ${fmtYM(L12.target)}`),
-      el("span", { class: "t-range", text: `80% range ${pct(L12.bands.q10)} to ${pct(L12.bands.q90)}` }));
+      el("span", { class: "t-range", text: `80% range ${pct(L12.bands.q10)} to ${pct(L12.bands.q90)}` }),
+      ...(DATA.stickiness?.econ[e.code] ? [el("span", { class: "t-sticky",
+        text: `If inflation turned sticky: ${pct(DATA.stickiness.econ[e.code].sticky[0])} (${fmtProb(DATA.stickiness.econ[e.code].p)} likely now)` })] : []));
     wrap.append(b);
   }
 }
@@ -1054,6 +1075,54 @@ function renderScenario() {
     box.append(el("div", { class: "impact-row" }, el("span", { text: `${r.l.label} ${fmtLever(r.l, r.v)}` }), bar(r.eff), el("span", { class: "v", text: ppv(r.eff, 2) })));
   }
   box.append(el("div", { class: "impact-row total" }, el("span", { text: "All together" }), bar(dlt), el("span", { class: "v", text: ppv(dlt, 2) })));
+}
+
+// ------------------------------------------------------------------ stickiness by regime
+const ST = DATA.stickiness;
+const fmtProb = p => p < 0.01 ? "under 1%" : `${Math.round(100 * p)}%`;
+function renderSticky() {
+  if (!ST) return;
+  const c = state.econ, E = ST.econ[c], name = PLACE[c];
+  if (!E) { $("#sticky-panel").hidden = true; return; }
+  $("#sticky-panel").hidden = false;
+  const inElev = E.p >= 0.5;
+  $("#sticky-lead").replaceChildren(
+    `${name[0].toUpperCase() + name.slice(1)} is in the ${inElev ? "elevated" : "normal"} regime now: the hidden Markov model puts the probability of the elevated regime at ${fmtProb(E.p)}. `,
+    "With the elevated regime's stickiness the 12-month forecast would be ", el("b", { text: pct(E.sticky[0]) }),
+    ` (hidden Markov regimes) to `, el("b", { text: pct(E.sticky[1]) }), ` (level thresholds), instead of ${pct(E.headline)}. `,
+    "Core inflation is not stickier in elevated regimes; what changes is how much of an energy shock passes into core.");
+  // probability of the elevated regime since 2000
+  $("#sticky-chart-title").textContent = `Probability of the elevated regime, ${name}, as judged each month`;
+  const node = $("#sticky-chart");
+  const f = frame(node, 190, { t: 10, r: 12, b: 28, l: 42 });
+  const pts = series(E.path);
+  node.setAttribute("aria-label", `Probability of the elevated inflation regime in ${name} since 2000; ${fmtProb(E.p)} now`);
+  const x = d3.scaleTime().domain([pts[0].d, addM(pts.at(-1).d, 1)]).range([0, f.iw]);
+  const y = d3.scaleLinear().domain([0, 1]).range([f.ih, 0]);
+  yGrid(f, y, [0, 0.5, 1], v => `${Math.round(100 * v)}%`);
+  xYears(f, x, pts[0].d, addM(pts.at(-1).d, 1));
+  f.g.append("path").attr("d", d3.area().x(p => x(p.d)).y0(y(0)).y1(p => y(p.v)).curve(d3.curveStepAfter)(pts))
+    .attr("fill", "var(--heat)").attr("fill-opacity", 0.28).attr("stroke", "var(--heat)").attr("stroke-width", 1.2);
+  const hit = f.g.append("rect").attr("width", f.iw).attr("height", f.ih).attr("fill", "transparent");
+  hit.on("pointermove", ev => {
+    const d = x.invert(d3.pointer(ev)[0]), p = pts[Math.max(0, d3.bisector(q => q.d).right(pts, d) - 1)];
+    showTip(ev, fmtM(p.d), [{ color: "var(--heat)", value: fmtProb(p.v), label: "Elevated regime" }]);
+  }).on("pointerleave", hideTip);
+  // the measures
+  const t = $("#sticky-table"); t.replaceChildren();
+  const cell = v => el("td", {}, v[0].toFixed(2), el("small", { text: `${v[1].toFixed(2)} to ${v[2].toFixed(2)}` }));
+  t.append(el("thead", {}, el("tr", {}, el("th", { text: "Over 12 months" }), el("th", { text: "US normal" }), el("th", { text: "US elevated" }),
+    el("th", { text: "All four normal" }), el("th", { text: "All four elevated" }))));
+  const body = el("tbody");
+  for (const [k, label] of Object.entries(ST.labels)) {
+    body.append(el("tr", {}, el("td", { text: label.replace(" after 12 months", "").replace(" within 12 months", "").replace(" over 12 months", "") }),
+      cell(ST.us[k].normal), cell(ST.us[k].elevated), cell(ST.pooled[k].normal), cell(ST.pooled[k].elevated)));
+  }
+  t.append(body);
+  const sc = ST.scores["since 2000"];
+  $("#sticky-note").textContent = `Shares from regressions on outcomes since 1972, with regimes identified in real time (hidden Markov model; ${ST.months.US.elevated} elevated and ${ST.months.US.normal} normal months in the US); 90% block-bootstrap intervals underneath. ` +
+    `Core gap: core minus 2%; energy gap: headline minus core. Three rules were fixed before the study; all failed. Core is not stickier when inflation is elevated, and a forecast whose stickiness switches with the regime did worse than the same model without regimes (${sc.sticky.toFixed(2)} against ${sc.sticky_pooled.toFixed(2)} of the no-change error since 2000). So the headline does not use it. ` +
+    "The pass-through result was not one of the pre-set tests. The euro area and Japan have few elevated months of their own, so their sticky-regime figures are the least certain. docs/inflation_stickiness.md has the details.";
 }
 
 // ------------------------------------------------------------------ past prices (rewind)
@@ -1723,7 +1792,7 @@ function boot() {
   $("#track-b").addEventListener("change", ev => { state.track.b = ev.target.value; renderTrack(); });
   $("#scen-reset").addEventListener("click", () => { state.scen.values = {}; state.scen.preset = null; renderPresets(); renderLevers(); renderScenario(); });
   renderHero(); renderTickets(); renderOverlayChips(); renderOutlook(); renderPresets(); renderLevers(); renderScenario();
-  renderModels(); renderTrack(); renderRegimes(); renderDrivers(); renderMethod();
+  renderModels(); renderTrack(); renderRegimes(); renderDrivers(); renderMethod(); renderSticky();
   if (RW) {
     segmented($("#rw-h"), H.map(v => ({ value: v, label: `${v} months` })), state.rw.h, v => { state.rw.h = v; renderRewindOut(); });
     $("#rw-reset").addEventListener("click", () => { state.rw.sel = null; rwSetPreset(null); });
@@ -1738,7 +1807,7 @@ function boot() {
   addEventListener("resize", () => {
     if (Math.abs(innerWidth - w) < 2) return;
     w = innerWidth; cancelAnimationFrame(pending);
-    pending = requestAnimationFrame(() => { renderOutlook(); renderScenario(); if (RW) { renderRwBars(); renderRewindOut(); } renderModels(); renderTrack(); renderRegimes(); finish(); });
+    pending = requestAnimationFrame(() => { renderOutlook(); renderScenario(); if (RW) { renderRwBars(); renderRewindOut(); } renderModels(); renderTrack(); renderRegimes(); renderSticky(); finish(); });
   });
   const retheme = () => { renderDrivers(); finish(); };
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", retheme);

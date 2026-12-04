@@ -387,6 +387,11 @@ def cmd_site(args):
                      surveys=pd.read_csv(args.surveys) if Path(args.surveys).exists() else None,
                      weights=pd.read_csv(res_dir / "weights.csv") if (res_dir / "weights.csv").exists() else None,
                      regimes=pd.read_pickle(res_dir / "regimes.pkl") if (res_dir / "regimes.pkl").exists() else None)
+    sticky_path = res_dir / "stickiness.pkl"
+    if sticky_path.exists():  # stickiness by regime (python -m bondpredictor.inflation stickiness)
+        from .site import stickiness_data
+
+        data["stickiness"] = stickiness_data(pd.read_pickle(sticky_path), pd.read_csv(res_dir / "latest.csv"))
     rewind_path = res_dir / "rewind.pkl"
     if rewind_path.exists():  # the past-prices dashboard (python -m bondpredictor.inflation rewind)
         from .site import rewind_data
@@ -636,7 +641,11 @@ def cmd_stickiness(args):
     store = load_frames(args)
     frames = {c: f[0] for c, f in store["frames"].items()}
     res_dir = Path(args.results)
-    S = study(frames, pd.read_pickle(res_dir / "results.pkl"), load_history(), regime_set(frames), n_boot=args.n_boot)
+    regs = regime_set(frames)
+    S = study(frames, pd.read_pickle(res_dir / "results.pkl"), load_history(), regs, n_boot=args.n_boot)
+    from .stickiness import elevated_prob
+
+    S["paths"] = {m: {c: elevated_prob(regs[m][c], m, frames[c].index).dropna() for c in frames} for m in ("hmm", "levels")}
     lat = pd.read_csv(res_dir / "latest.csv")
     published = {}
     for c in frames:

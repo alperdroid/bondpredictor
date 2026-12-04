@@ -287,6 +287,43 @@ def scenario_data(responses: dict) -> dict:
     return out
 
 
+def stickiness_data(S: dict, latest: pd.DataFrame) -> dict:
+    """Stickiness by regime (stickiness.py) for the page: the measures, each economy's elevated-regime probability
+    (now and since 2000) and the 12-month forecast with the elevated regime's stickiness."""
+    from .combined import headline_model
+    from .stickiness import LABELS, MEASURES
+
+    def rows(t):
+        out = {}
+        for meas in MEASURES:
+            for reg in ("normal", "elevated"):
+                r = t[(t.measure == meas) & (t.regime == reg)].iloc[0]
+                out.setdefault(meas, {})[reg] = [_r(r.estimate, 2), _r(r.lo, 2), _r(r.hi, 2)]
+        return out
+
+    T = S["tables"]
+    out = {"labels": {m: LABELS[m] for m in MEASURES}, "us": rows(T[("hmm", "US")]), "pooled": rows(T[("hmm", "pooled")]),
+           "months": {k: {reg: _r(T[("hmm", k)].loc[T[("hmm", k)]["regime"] == reg, "months"].iloc[0], 0) for reg in ("normal", "elevated")}
+                      for k in ("US", "pooled")},
+           "rules": {"core_stickier": S["rule1"], "forecasts_better": S["rule2"], "joins": S["rule3"]},
+           "scores": {k: {m: _r(v, 3) for m, v in t.mean().items()} for k, t in S["scores"].items()}, "econ": {}}
+    for c in {k[1] for k in S["now"]}:
+        g = latest[(latest.country == c) & (latest.horizon == 12)].set_index("model")
+        if g.empty:
+            continue
+        head = float(g.loc[headline_model(c, list(g.index), 12), "forecast"])
+        nh, nl = S["now"][("hmm", c)], S["now"][("levels", c)]
+        path = S.get("paths", {}).get("hmm", {}).get(c)
+        e = {"p": _r(nh["p_elev"], 3), "p_levels": _r(nl["p_elev"], 3),
+             "add": [_r(nh["elevated"] - nh["normal"], 2), _r(nl["elevated"] - nl["normal"], 2)], "headline": _r(head, 2),
+             "sticky": [_r(head + nh["elevated"] - nh["normal"], 2), _r(head + nl["elevated"] - nl["normal"], 2)]}
+        if path is not None:
+            p = path.loc[pd.Period("2000-01", "M"):]
+            e["path"] = {"start": str(p.index[0]), "values": [_r(v, 3) for v in p]}
+        out["econ"][c] = e
+    return out
+
+
 def rewind_data(result: dict) -> dict:
     """The past-prices dashboard (rewind.py): editable months, actual changes, presets and model responses."""
     from .rewind import SERIES, summarise
