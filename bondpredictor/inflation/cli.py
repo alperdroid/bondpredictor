@@ -627,6 +627,30 @@ def cmd_rewind(args):
     print(f"wrote {out} ({len(res['forecasts'])} model series)")
 
 
+def cmd_stickiness(args):
+    """How sticky inflation is in each regime, and whether regime-switching stickiness forecasts better (stickiness.py)."""
+    from .combined import headline_model
+    from .regime_study import load_history, regime_set
+    from .stickiness import render, study
+
+    store = load_frames(args)
+    frames = {c: f[0] for c, f in store["frames"].items()}
+    res_dir = Path(args.results)
+    S = study(frames, pd.read_pickle(res_dir / "results.pkl"), load_history(), regime_set(frames), n_boot=args.n_boot)
+    lat = pd.read_csv(res_dir / "latest.csv")
+    published = {}
+    for c in frames:
+        g = lat[(lat.country == c) & (lat.horizon == 12)].set_index("model")
+        if not g.empty:
+            published[c] = float(g.loc[headline_model(c, list(g.index), 12), "forecast"])
+    pd.to_pickle({k: v for k, v in S.items() if k != "backtests"}, res_dir / "stickiness.pkl")
+    Path(args.report).write_text(render(S, published))
+    print("rule 1 (stickier core in elevated regimes):", "passes" if S["rule1"] else "fails")
+    print("rule 2 (regimes help forecasting):", "passes" if S["rule2"] else "fails")
+    print("rule 3 (joins the weighted combination):", "passes" if S["rule3"] else "fails")
+    print(f"wrote {args.report}")
+
+
 def cmd_caps(args):
     """The UK energy-price-cap study (cap_study.py): backtest with and without the offset, docs/inflation_caps.md."""
     from dataclasses import replace
@@ -841,6 +865,12 @@ def build_parser():
     rw.add_argument("--jobs", type=int, default=4)
     rw.add_argument("--cache", default="data/cache")
     rw.set_defaults(func=cmd_rewind)
+
+    sk = sub.add_parser("stickiness", parents=[common], help="how sticky inflation is in each regime")
+    sk.add_argument("--results", default="output/inflation")
+    sk.add_argument("--report", default="docs/inflation_stickiness.md")
+    sk.add_argument("--n-boot", type=int, default=1000)
+    sk.set_defaults(func=cmd_stickiness)
 
     cb = sub.add_parser("calibrate", parents=[common], help="80%% and 50%% ranges that cover what they claim")
     cb.add_argument("--results", default="output/inflation")

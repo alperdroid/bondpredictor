@@ -323,6 +323,7 @@ python -m bondpredictor.inflation sarima --jobs 4        # seasonal ARIMA benchm
 python -m bondpredictor.inflation ranges                 # 80% ranges, current vs GARCH-scaled -> docs/inflation_ranges.md
 python -m bondpredictor.inflation calibrate              # 80% and 50% ranges that cover what they claim -> docs/inflation_calibration.md
 python -m bondpredictor.inflation rewind --jobs 4        # forecasts from edited past prices, for the site's dashboard
+python -m bondpredictor.inflation stickiness             # stickiness by regime and its tests -> docs/inflation_stickiness.md
 python -m bondpredictor.inflation foundation             # tier 2: Chronos / TimesFM zero-shot (downloads weights)
 python -m bondpredictor.inflation deep                   # tier 2: global deep time-series nets (slow; optional)
 python -m bondpredictor.inflation report                 # docs/inflation_report.md (+ .csv)
@@ -654,6 +655,23 @@ Further results:
   3.6% or at 2%), which you can then change month by month.  They are also
   solved in one go, and the page shows how far that differs from the sum.  Nothing else moves, and the models learned correlations, not
   causes.
+* **Stickiness by regime** (`docs/inflation_stickiness.md`,
+  `bondpredictor/inflation/stickiness.py`).  For normal and elevated
+  inflation regimes (identified in real time; the hidden Markov model is the
+  primary method), regressions on outcomes since 1972 measure how much of the
+  core gap (core minus 2%) and of the energy gap (headline minus core) is
+  still there a year later, how much of the energy gap passes into core, and
+  the drift.  Three rules were fixed before the run, and all three fail.
+  Core is not stickier when inflation is elevated: in the US, 0.58 of the
+  core gap remains a year later against 1.02 in normal times.
+  Regime-switching persistence does not forecast better than the same model
+  without regimes.  Adding it does not improve the weighted combination.
+  What does differ is how energy shocks spread, an exploratory finding: in
+  the US, 0.27 of the energy gap passes into core within a year in the normal
+  regime and 0.88 in the elevated one (level thresholds: 0.09 against 0.98,
+  interval excluding zero).  The US is in the normal regime now.  The
+  elevated regime's stickiness would add 0.7 to 1.2 points to the 12-month
+  forecast, about 2.9% to 3.4% instead of 2.2%.
 * **Japan's bottom-up headline no longer passes.**  Against the improved
   weighted combination it is level on average over the four horizons
   (better at 3 and 12 months, worse at 6 and 24), so by the rule Japan's
@@ -830,6 +848,7 @@ bondpredictor/
     garch.py       GARCH- and EWMA-scaled forecast ranges against the current ones (docs/inflation_ranges.md)
     calibration.py the published 80% and 50% ranges and the comparison behind them (docs/inflation_calibration.md)
     rewind.py      forecasts from an edited history of core, energy and oil prices (the site's Past prices section)
+    stickiness.py  how sticky inflation is in each regime; a regime-switching forecast and its tests
     recursive.py   recursive least squares
 tests/           offline tests (parsers on real file formats, maths, look-ahead checks)
 ```
