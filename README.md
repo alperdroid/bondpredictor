@@ -324,6 +324,7 @@ python -m bondpredictor.inflation ranges                 # 80% ranges, current v
 python -m bondpredictor.inflation calibrate              # 80% and 50% ranges that cover what they claim -> docs/inflation_calibration.md
 python -m bondpredictor.inflation rewind --jobs 4        # forecasts from edited past prices, for the site's dashboard
 python -m bondpredictor.inflation stickiness             # stickiness by regime and its tests -> docs/inflation_stickiness.md
+python -m bondpredictor.inflation passthrough --jobs 4   # energy pass-through as a predictor, with and without -> docs/inflation_passthrough.md
 python -m bondpredictor.inflation foundation             # tier 2: Chronos / TimesFM zero-shot (downloads weights)
 python -m bondpredictor.inflation deep                   # tier 2: global deep time-series nets (slow; optional)
 python -m bondpredictor.inflation report                 # docs/inflation_report.md (+ .csv)
@@ -671,7 +672,15 @@ Further results:
   regime and 0.88 in the elevated one (level thresholds: 0.09 against 0.98,
   interval excluding zero).  The US is in the normal regime now.  The
   elevated regime's stickiness would add 0.7 to 1.2 points to the 12-month
-  forecast, about 2.9% to 3.4% instead of 2.2%.
+  forecast, about 2.9% to 3.4% instead of 2.2%.  The site shows that figure
+  and the regime probability on each economy's card and in the regime
+  section.  Giving the 13 models the pass-through directly did not help
+  either (`docs/inflation_passthrough.md`, `passthrough.py`).  The extra
+  input was the energy gap times core's 6-month pace above 2%.  Under a rule
+  set before the run, the median scored 0.819 of the no-change error with it
+  against 0.813 without, at 6 and 12 months in four economies.  It was worse
+  in both halves, so it is not used.  The energy gap times the regime
+  probability did no better (12 months: 0.882 against 0.873).
 * **Japan's bottom-up headline no longer passes.**  Against the improved
   weighted combination it is level on average over the four horizons
   (better at 3 and 12 months, worse at 6 and 24), so by the rule Japan's
@@ -849,6 +858,7 @@ bondpredictor/
     calibration.py the published 80% and 50% ranges and the comparison behind them (docs/inflation_calibration.md)
     rewind.py      forecasts from an edited history of core, energy and oil prices (the site's Past prices section)
     stickiness.py  how sticky inflation is in each regime; a regime-switching forecast and its tests
+    passthrough.py energy pass-through (energy gap x core pace) as a predictor, tested against the models without it
     recursive.py   recursive least squares
 tests/           offline tests (parsers on real file formats, maths, look-ahead checks)
 ```
