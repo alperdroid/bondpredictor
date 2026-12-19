@@ -681,6 +681,16 @@ Further results:
   against 0.813 without, at 6 and 12 months in four economies.  It was worse
   in both halves, so it is not used.  The energy gap times the regime
   probability did no better (12 months: 0.882 against 0.873).
+* **Against published models** (`docs/inflation_literature.md`).  On each
+  paper's own window and benchmark:
+  - 3 to 6 months: as good as or better than the comparable published
+    figures.
+  - US, 12 months, before 2020: behind the best (Medeiros et al.'s random
+    forest 0.74 of the no-change error over 2001-2015, against 0.80 for our
+    headline).  Those studies use revised data with every predictor treated
+    as available at once.
+  - 2020-2025: no paper covers it with printed ratios.
+  - Professional forecasters and Eurosystem staff stay ahead at 12 months.
 * **Japan's bottom-up headline no longer passes.**  Against the improved
   weighted combination it is level on average over the four horizons
   (better at 3 and 12 months, worse at 6 and 24), so by the rule Japan's
