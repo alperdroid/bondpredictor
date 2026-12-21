@@ -325,6 +325,7 @@ python -m bondpredictor.inflation calibrate              # 80% and 50% ranges th
 python -m bondpredictor.inflation rewind --jobs 4        # forecasts from edited past prices, for the site's dashboard
 python -m bondpredictor.inflation stickiness             # stickiness by regime and its tests -> docs/inflation_stickiness.md
 python -m bondpredictor.inflation passthrough --jobs 4   # energy pass-through as a predictor, with and without -> docs/inflation_passthrough.md
+python -m bondpredictor.inflation accumulated --jobs 4   # 12 monthly forecasts added up, against direct ones -> docs/inflation_accumulated.md
 python -m bondpredictor.inflation foundation             # tier 2: Chronos / TimesFM zero-shot (downloads weights)
 python -m bondpredictor.inflation deep                   # tier 2: global deep time-series nets (slow; optional)
 python -m bondpredictor.inflation report                 # docs/inflation_report.md (+ .csv)
@@ -691,6 +692,20 @@ Further results:
     as available at once.
   - 2020-2025: no paper covers it with printed ratios.
   - Professional forecasters and Eurosystem staff stay ahead at 12 months.
+* **Twelve monthly forecasts added up, against one step**
+  (`docs/inflation_accumulated.md`, `accumulated.py`).  Medeiros et al.
+  forecast each of the next 12 months separately and add them up.  The 13
+  models were built that way and compared with the usual one-step forecast
+  on the same data, origins from 2000.  Under a rule set before the run it
+  is not used: at 12 months the median scores 0.850 of the no-change error
+  against 0.873 on average over the four economies, but 0.918 against 0.908
+  on target months to 2012.  That half is lost in the UK (1.286 against
+  1.075, mostly 2000-02 and the VAT changes of 2009-10).  The US gains in
+  both halves (0.811 against 0.878; 0.821 against 0.911 on Medeiros et al.'s
+  window, where our random forest reaches 0.778 against their 0.74), and 12
+  of the 13 models gain on average.  No gain at 6 months (0.759 against
+  0.752).  Built this way, the US 12-month median would be 2.8% instead of
+  2.0%.
 * **Japan's bottom-up headline no longer passes.**  Against the improved
   weighted combination it is level on average over the four horizons
   (better at 3 and 12 months, worse at 6 and 24), so by the rule Japan's
