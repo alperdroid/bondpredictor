@@ -683,6 +683,33 @@ def cmd_passthrough(args):
     print(f"wrote {args.report}")
 
 
+def cmd_accumulated(args):
+    """Accumulated monthly forecasts against direct ones (accumulated.py): backtests, comparison and the decision."""
+    from .accumulated import collect, compare, decide, render, run
+
+    res_dir = Path(args.results)
+    path = res_dir / "accumulated.pkl"
+    part = res_dir / "accumulated_partial.pkl"
+    store = load_frames(args)
+    if args.rerun or not path.exists():
+        done = pd.read_pickle(part) if args.resume and part.exists() else None
+        t0 = time.time()
+        res = run(store, n_jobs=args.jobs, log=lambda m: print(m, flush=True), done=done,
+                  save=lambda r: pd.to_pickle(r, part))
+        pd.to_pickle(res, path)
+        part.unlink(missing_ok=True)
+        print(f"[{time.time() - t0:.0f}s] wrote {path} ({len(res)} backtests)")
+    res = pd.read_pickle(path)
+    fc = collect(res, pd.read_pickle(res_dir / "passthrough.pkl"), store)
+    table = compare(fc, store)
+    verdict = decide(table)
+    table.to_csv(res_dir / "accumulated_table.csv", index=False)
+    Path(args.report).write_text(render(table, verdict, fc))
+    print(verdict["avg"].round(3).to_string())
+    print("rule:", "passes" if verdict["passes"] else "fails")
+    print(f"wrote {args.report}")
+
+
 def cmd_caps(args):
     """The UK energy-price-cap study (cap_study.py): backtest with and without the offset, docs/inflation_caps.md."""
     from dataclasses import replace
@@ -904,6 +931,14 @@ def build_parser():
     pt.add_argument("--jobs", type=int, default=4)
     pt.add_argument("--rerun", action="store_true", help="run the backtests even if output/inflation/passthrough.pkl exists")
     pt.set_defaults(func=cmd_passthrough)
+
+    ac = sub.add_parser("accumulated", parents=[common], help="12 monthly forecasts added up, against direct forecasts")
+    ac.add_argument("--results", default="output/inflation")
+    ac.add_argument("--report", default="docs/inflation_accumulated.md")
+    ac.add_argument("--jobs", type=int, default=4)
+    ac.add_argument("--rerun", action="store_true", help="run the backtests even if output/inflation/accumulated.pkl exists")
+    ac.add_argument("--resume", action="store_true", help="keep the backtests saved by an interrupted run")
+    ac.set_defaults(func=cmd_accumulated)
 
     sk = sub.add_parser("stickiness", parents=[common], help="how sticky inflation is in each regime")
     sk.add_argument("--results", default="output/inflation")
