@@ -118,7 +118,8 @@ Target: year-on-year CPI inflation (HICP for the euro area) *h* months after the
 | ½ non-linear ML + ½ UCSV | 0.86* | 0.92* | 0.83* | 0.95* | 0.89 |
 | Median of all models | 0.88* | 0.89* | 0.83* | 0.92* | 0.88 |
 | Weighted combination, worst quarter left out | 0.88* | 0.87* | 0.83* | 0.88* | 0.87 |
-| Headline combination (US: nowcast, bottom-up, survey; euro area to 6 months: flash nowcast, bottom-up, survey) | **0.82*** |  |  |  |  |
+| Headline combination (US: nowcast, bottom-up, survey; euro area to 6 months: flash nowcast, bottom-up, survey) | 0.82* |  |  |  |  |
+| Sum of 12 monthly forecasts, median of the 13 models (US headline at 12 months) | **0.81*** |  |  |  |  |
 | Chronos-Bolt (zero-shot) | 1.06* | 1.00* | 1.05* | 1.00* | 1.03 |
 | Chronos-2 (zero-shot) | 0.98* | 0.96* | 0.98* | 0.94* | 0.96 |
 | Chronos-2 + macro covariates | 0.86* | 0.90* | 0.87* | 0.89* | 0.88 |
@@ -181,9 +182,9 @@ US: Survey of Professional Forecasters (Philadelphia Fed), median CPI forecasts,
 | United States, 3 months | 107 | 0.65 | 0.62 | 0.69 | 0.67 | 0.77 | 0.63 | 0.529 | 0.358 | 0.319 |
 | United States, 3 months (quarterly) | 108 | 0.53 | 0.66 | 0.73 | 0.71 | 0.83 | 0.59 | 0.000 | 0.000 | 0.000 |
 | United States, 6 months | 106 | 0.70 | 0.73 | 0.78 | 0.78 | 0.83 | 0.72 | 0.032 | 0.053 | 0.128 |
-| United States, 6 months (quarterly) | 107 | 0.66 | 0.72 | 0.78 | 0.77 | 0.83 | 0.70 | 0.028 | 0.025 | 0.036 |
+| United States, 6 months (quarterly) | 107 | 0.66 | 0.72 | 0.78 | 0.77 | 0.83 | 0.70 | 0.028 | 0.026 | 0.037 |
 | United States, 12 months | 104 | 0.77 | 0.82 | 0.89 | 0.89 | 0.92 | 0.81 | 0.101 | 0.087 | 0.167 |
-| United States, 12 months (quarterly) | 105 | 0.79 | 0.83 | 0.89 | 0.89 | 0.92 | 0.81 | 0.223 | 0.223 | 0.389 |
+| United States, 12 months (quarterly) | 105 | 0.79 | 0.83 | 0.89 | 0.89 | 0.92 | 0.81 | 0.223 | 0.223 | 0.388 |
 | Euro area, 12 months | 97 | 0.88 |  | 0.89 | 0.93 | 0.98 | 0.89 | 0.532 | 0.877 |  |
 | Euro area, 24 months | 89 | 0.72 |  | 0.75 | 0.78 | 0.86 | 0.74 | 0.009 | 0.044 |  |
 | Euro area, 12 months (monthly, one print fewer) | 96 | 0.88 |  | 0.90 | 0.94 | 1.02 | 0.90 | 0.426 | 0.769 |  |
@@ -197,7 +198,7 @@ DM > 0: more accurate than the random walk (Harvey-Leybourne-Newbold, two-sided 
 
 | model | RMSE | rel. RW | rel. UCSV | MAE | DM vs RW | DM p | MCS p | in MCS |
 |---|---|---|---|---|---|---|---|---|
-| Random walk (no change) | 2.06 | 1.00 | 1.12 | 1.51 |  |  | 0.546 | yes |
+| Random walk (no change) | 2.06 | 1.00 | 1.12 | 1.51 |  |  | 0.528 | yes |
 | UCSV (Stock-Watson) | 1.83 | 0.89 | 1.00 | 1.28 | +1.32 | 0.187 | 1.000 | yes |
 | AR-type, own inflation only | 2.03 | 0.99 | 1.11 | 1.48 | +0.25 | 0.803 | 1.000 | yes |
 | Seasonal ARIMA (Box-Jenkins) | 1.94 | 0.94 | 1.06 | 1.40 | +1.29 | 0.197 | 1.000 | yes |
@@ -224,13 +225,14 @@ DM > 0: more accurate than the random walk (Harvey-Leybourne-Newbold, two-sided 
 | Median of all models | 1.81 | 0.88 | 0.99 | 1.36 | +2.28 | 0.022 | 1.000 | yes |
 | Weighted combination, worst quarter left out | 1.80 | 0.88 | 0.98 | 1.36 | +2.18 | 0.029 | 1.000 | yes |
 | Headline combination (US: nowcast, bottom-up, survey; euro area to 6 months: flash nowcast, bottom-up, survey) | 1.69 | 0.82 | 0.92 | 1.24 | +2.22 | 0.027 | 1.000 | yes |
+| Sum of 12 monthly forecasts, median of the 13 models (US headline at 12 months) | 1.67 | 0.81 | 0.91 | 1.19 | +2.57 | 0.010 | 1.000 | yes |
 | Chronos-Bolt (zero-shot) | 2.17 | 1.06 | 1.19 | 1.57 | -0.71 | 0.476 | 1.000 | yes |
 | Chronos-2 (zero-shot) | 2.01 | 0.98 | 1.10 | 1.46 | +0.87 | 0.387 | 1.000 | yes |
 | Chronos-2 + macro covariates | 1.78 | 0.86 | 0.97 | 1.28 | +2.58 | 0.010 | 1.000 | yes |
 | TimesFM 2.5 (zero-shot) | 1.89 | 0.92 | 1.03 | 1.39 | +1.81 | 0.070 | 1.000 | yes |
 | TimesFM 3.0 (zero-shot) | 1.93 | 0.94 | 1.06 | 1.40 | +1.88 | 0.060 | 1.000 | yes |
 | TimesFM 3.0 + macro covariates | 1.76 | 0.86 | 0.96 | 1.27 | +2.17 | 0.030 | 1.000 | yes |
-| N-HiTS (tier 2) | 2.80 | 1.36 | 1.53 | 2.02 | -2.63 | 0.009 | 0.024 |  |
+| N-HiTS (tier 2) | 2.80 | 1.36 | 1.53 | 2.02 | -2.63 | 0.009 | 0.022 |  |
 | PatchTST (tier 2) | 1.95 | 0.95 | 1.07 | 1.43 | +2.03 | 0.043 | 1.000 | yes |
 | TiDE (tier 2) | 1.86 | 0.91 | 1.02 | 1.34 | +1.37 | 0.170 | 1.000 | yes |
 | LSTM (tier 2) | 2.07 | 1.01 | 1.13 | 1.48 | -0.06 | 0.951 | 1.000 | yes |
@@ -266,6 +268,7 @@ RMSE relative to the random walk by the month being forecast:
 | Median of all models | 0.90 | 0.91 | 0.95 | 0.64 |
 | Weighted combination, worst quarter left out | 0.88 | 0.90 | 0.97 | 0.60 |
 | Headline combination (US: nowcast, bottom-up, survey; euro area to 6 months: flash nowcast, bottom-up, survey) | 0.80 | 0.80 | 1.01 | 0.46 |
+| Sum of 12 monthly forecasts, median of the 13 models (US headline at 12 months) | 0.82 | 0.83 | 0.91 | 0.52 |
 | Chronos-Bolt (zero-shot) | 1.03 | 0.93 | 0.97 | 1.46 |
 | Chronos-2 (zero-shot) | 1.04 | 1.01 | 0.95 | 0.89 |
 | Chronos-2 + macro covariates | 0.80 | 0.82 | 0.95 | 0.86 |
@@ -736,7 +739,7 @@ Macroeconomic random forest: average time-varying coefficients (pp of forecast c
 
 ## Latest forecasts
 
-Every model refitted on all realised data and applied at each economy's latest CPI print.  Where an economy has a combined forecast, that is its headline; elsewhere the weighted combination of the models is (the 13 models and three benchmarks, the quarter with the worst record left out, the others weighted by accuracy).
+Every model refitted on all realised data and applied at each economy's latest CPI print.  Where an economy has a combined forecast, that is its headline; elsewhere the weighted combination of the models is (the 13 models and three benchmarks, the quarter with the worst record left out, the others weighted by accuracy).  The US headline at 12 months is instead the sum of 12 monthly forecasts, the median of the 13 models built that way (adopted 21 December 2026, `docs/inflation_accumulated.md`).
 
 ### United States: latest print 2026-10, y/y 3.94%
 
@@ -759,6 +762,7 @@ Every model refitted on all realised data and applied at each economy's latest C
 | Part: bottom-up | 3.54 | 2.43 | 2.55 | 2.52 |
 | Part: nowcast models around the survey path | 3.66 | 2.65 | 2.13 | 2.20 |
 | Headline combination (US: nowcast, bottom-up, survey; euro area to 6 months: flash nowcast, bottom-up, survey) | 3.49 | 2.39 | 2.19 | 2.43 |
+| Sum of 12 monthly forecasts, median of the 13 models (US headline at 12 months) |  |  | 2.78 |  |
 | TimesFM 3.0 + macro covariates | 3.66 | 3.39 | 3.12 | 2.88 |
 | TimesFM 3.0 + covariates, 80% band | 2.9 to 4.3 | 2.4 to 4.4 | 1.9 to 4.5 | 1.4 to 4.6 |
 

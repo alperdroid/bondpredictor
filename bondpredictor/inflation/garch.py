@@ -139,7 +139,8 @@ def headline_series(results: dict, codes=("US", "UK", "JP", "EA"), horizons=(3, 
     return out
 
 
-HEADS = {"ens:combined": "Headline combination", "ens:weighted": "Weighted combination"}
+HEADS = {"ens:combined": "Headline combination", "ens:weighted": "Weighted combination",
+         "ens:accumulated": "Sum of monthly forecasts"}
 
 
 def _cells(keys) -> str:

@@ -249,6 +249,16 @@ def with_combined(results: dict, res_dir: Path) -> dict:
     return {**results, **combined_backtest(pd.read_pickle(path))}
 
 
+def with_accumulated(results: dict, res_dir: Path, store: dict) -> dict:
+    """``results`` plus the backtest of the sum of monthly forecasts where it is the headline (``accumulated.HEADLINE``)."""
+    path = res_dir / "accumulated.pkl"
+    if not path.exists():
+        return results
+    from .accumulated import backtest_series
+
+    return {**results, **backtest_series(pd.read_pickle(path), store)}
+
+
 def with_weighted(results: dict) -> dict:
     """``results`` plus the backtest of the weighted combination of the models (``regimes``)."""
     from .regime_study import load_history
@@ -276,7 +286,7 @@ def cmd_report(args):
         p = Path(args.results) / extra
         if p.exists():
             results = {**results, **pd.read_pickle(p)}
-    results = with_combined(with_weighted(results), Path(args.results))
+    results = with_accumulated(with_combined(with_weighted(results), Path(args.results)), Path(args.results), store)
     fc_path = Path(args.results) / "latest.csv"
     latest = pd.read_csv(fc_path) if fc_path.exists() else None
     surveys = None
@@ -312,11 +322,32 @@ def add_weighted_rows(table: pd.DataFrame, res_dir: Path) -> pd.DataFrame:
     return table
 
 
+def accumulated_rows(store: dict, countries, horizons, n_jobs: int) -> pd.DataFrame:
+    """The sum of monthly forecasts at the latest print, where it is the headline (``accumulated.HEADLINE``)."""
+    from .accumulated import HEADLINE, latest_accumulated
+
+    cells = {c: tuple(h for h in hs if h in horizons) for c, hs in HEADLINE.items() if c in countries}
+    cells = {c: hs for c, hs in cells.items() if hs}
+    return latest_accumulated(store, cells, n_jobs=n_jobs) if cells else pd.DataFrame()
+
+
 def cmd_forecast(args):
     if args.reweight:  # no refit: recompute the weighted combination from the forecasts on disk
         out = Path(args.out)
         add_weighted_rows(pd.read_csv(out / "latest.csv"), out).to_csv(out / "latest.csv", index=False)
         print(f"updated the weighted combination in {out / 'latest.csv'} and wrote {out / 'weights.csv'}")
+        return
+    if args.accumulated_only:  # refit only the sum of monthly forecasts and replace its rows on disk
+        from .accumulated import KEY, PREFIX
+
+        out = Path(args.out)
+        table = pd.read_csv(out / "latest.csv")
+        table = table[~((table["model"] == KEY) | table["model"].str.startswith(PREFIX))]
+        extra = accumulated_rows(load_frames(args), args.countries, args.horizons, args.jobs)
+        table = pd.concat([table, extra], ignore_index=True).sort_values(["country", "horizon", "model"])
+        table.reset_index(drop=True).to_csv(out / "latest.csv", index=False)
+        print(extra.to_string(index=False, float_format=lambda v: f"{v:.2f}"))
+        print(f"updated the sum of monthly forecasts in {out / 'latest.csv'}")
         return
     from .forecast import latest_forecasts
 
@@ -334,6 +365,9 @@ def cmd_forecast(args):
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     table = add_weighted_rows(table, out)
+    extra = accumulated_rows(store, args.countries, args.horizons, args.jobs)  # the US headline at 12 months
+    if not extra.empty:
+        table = pd.concat([table, extra], ignore_index=True).sort_values(["country", "horizon", "model"]).reset_index(drop=True)
     table.to_csv(out / "latest.csv", index=False)
     with pd.option_context("display.width", 200, "display.max_rows", 500):
         print(table.to_string(index=False, float_format=lambda v: f"{v:.2f}"))
@@ -373,7 +407,7 @@ def cmd_site(args):
     for name in ("results.pkl", "deep.pkl", "foundation.pkl"):
         if (res_dir / name).exists():
             results = {**results, **pd.read_pickle(res_dir / name)}
-    results = with_combined(with_weighted(results), res_dir)
+    results = with_accumulated(with_combined(with_weighted(results), res_dir), res_dir, store)
     # Without a backtest on disk, keep the backtest parts of the page built last time.
     prev_path = Path(args.previous or args.out)
     previous = None
@@ -860,6 +894,8 @@ def build_parser():
     f.add_argument("--horizons", nargs="+", type=int, default=[3, 6, 12, 24])
     f.add_argument("--jobs", type=int, default=1)
     f.add_argument("--no-combined", action="store_true", help="skip the combined forecast (needs pump-price and component data)")
+    f.add_argument("--accumulated-only", action="store_true",
+                   help="refit only the sum of monthly forecasts (the US headline at 12 months) and replace its rows in latest.csv")
     f.add_argument("--reweight", action="store_true",
                    help="no refit: recompute the weighted combination and its weights from the forecasts on disk")
     f.add_argument("--out", default="output/inflation")

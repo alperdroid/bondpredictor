@@ -4,7 +4,8 @@
 
 Medeiros et al. (2021) forecast each of the next 12 months' inflation with a separate model and add the 12 forecasts up.  Here the same 13 models are built that way and compared with the direct forecasts the project uses (one model forecasts the change in the y/y rate over the horizon in one step), on the same data and origins from 2000, in the four economies (`accumulated.py`, where the design and the rule are set out).
 
-* **Decision** (rule fixed before the run): the accumulated design is not used.  At 12 months the median of the 13 models scores 0.850 of the no-change error built from monthly forecasts against 0.873 direct (to 2012: 0.918 against 0.908; from 2013: 0.835 against 0.873), averaged over the four economies.
+* **Decision** (rule fixed before the run): the rule fails, so the design is not adopted across the board.  At 12 months the median of the 13 models scores 0.850 of the no-change error built from monthly forecasts against 0.873 direct (to 2012: 0.918 against 0.908; from 2013: 0.835 against 0.873), averaged over the four economies.
+* **Adopted anyway where it was better: US at 12 months.**  On the project owner's decision (21 December 2026), not by the rule, the median of the 13 models built this way is the headline there; every other economy and horizon keeps its headline.
 * **US on Medeiros et al.'s window** (origins 2001-2015, 12 months; their random forest 0.74): median 0.821 accumulated against 0.911 direct; random forest 0.778 against 0.890.
 * **Check, 6 months** (the first six monthly forecasts added up): 0.759 against 0.752 direct (to 2012: 0.809 against 0.810; from 2013: 0.729 against 0.720).
 * **US, 12 months, latest origin (2026-11)**: median 2.78% accumulated, 2.02% direct.

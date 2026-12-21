@@ -673,9 +673,10 @@ Further results:
   regime and 0.88 in the elevated one (level thresholds: 0.09 against 0.98,
   interval excluding zero).  The US is in the normal regime now.  The
   elevated regime's stickiness would add 0.7 to 1.2 points to the 12-month
-  forecast, about 2.9% to 3.4% instead of 2.2%.  The site shows that figure
-  and the regime probability on each economy's card and in the regime
-  section.  Giving the 13 models the pass-through directly did not help
+  forecast, about 3.5% to 4.0% instead of 2.8% (2.9% to 3.4% against the
+  combination's 2.2%, the US 12-month headline until 21 December).  The
+  site shows that figure and the regime probability on each economy's card
+  and in the regime section.  Giving the 13 models the pass-through directly did not help
   either (`docs/inflation_passthrough.md`, `passthrough.py`).  The extra
   input was the energy gap times core's 6-month pace above 2%.  Under a rule
   set before the run, the median scored 0.819 of the no-change error with it
@@ -704,8 +705,13 @@ Further results:
   both halves (0.811 against 0.878; 0.821 against 0.911 on Medeiros et al.'s
   window, where our random forest reaches 0.778 against their 0.74), and 12
   of the 13 models gain on average.  No gain at 6 months (0.759 against
-  0.752).  Built this way, the US 12-month median would be 2.8% instead of
-  2.0%.
+  0.752).  On the project owner's decision (21 December 2026), not by the
+  rule, it is now the US headline at 12 months: 2.8% for October 2027,
+  against 2.2% for the combination it replaces there and 2.0% for the
+  one-step median.  Against that combination it scores 0.811 against 0.821
+  over 2000-2026 and 0.837 against 0.878 from 2013, but 0.783 against 0.758
+  to 2012.  Its ranges come from its own backtest errors.  Every other
+  economy and horizon keeps its headline.
 * **Japan's bottom-up headline no longer passes.**  Against the improved
   weighted combination it is level on average over the four horizons
   (better at 3 and 12 months, worse at 6 and 24), so by the rule Japan's
@@ -814,12 +820,14 @@ Latest forecasts, 2 December 2026, consumer prices to October and the
 national euro-area flash estimates for November (headline / TimesFM 3 +
 covariates; the headline is the combined forecast for the US and, up to 6
 months, the euro area, and the weighted combination of the 13 tier-1 country
-models and three benchmarks elsewhere; the UK 3-month forecast includes the
+models and three benchmarks elsewhere; the US 12-month headline is, since 21
+December, the 13 models' forecasts of each of the next 12 months added up,
+2.8% against 2.2% for the combination; the UK 3-month forecast includes the
 January 2027 energy price cap, TimesFM's does not):
 
 | | Latest y/y | 3 months | 12 months | 24 months |
 |---|---|---|---|---|
-| US (Oct 2026) | 3.9% | 3.5 / 3.7 (Jan 2027) | 2.2 / 3.1 (Oct 2027) | 2.4 / 2.9 (Oct 2028) |
+| US (Oct 2026) | 3.9% | 3.5 / 3.7 (Jan 2027) | 2.8 / 3.1 (Oct 2027) | 2.4 / 2.9 (Oct 2028) |
 | UK (Oct 2026) | 3.6% | 4.4 / 3.8 (Jan 2027) | 3.8 / 3.7 (Oct 2027) | 3.2 / 3.3 (Oct 2028) |
 | Japan (Oct 2026) | 2.4% | 2.7 / 2.6 (Jan 2027) | 2.4 / 2.5 (Oct 2027) | 2.5 / 2.0 (Oct 2028) |
 | Euro area (Oct 2026) | 4.0% | 3.9 / 3.9 (Jan 2027) | 3.1 / 3.4 (Oct 2027) | 2.6 / 2.8 (Oct 2028) |
@@ -873,6 +881,7 @@ bondpredictor/
     surveys.py     professional forecasters as a yardstick
     pilot.py       nowcast, survey path and bottom-up models; the rule for adopting them
     combined.py    the headline combination (US, Japan) and its live version
+    accumulated.py 12 monthly forecasts added up: the test, and the US headline at 12 months
     regimes.py     real-time regimes; the weighted combination of the models (headline in the UK and euro area)
     regime_study.py  the tests behind it and docs/inflation_regimes.md
     caps.py        announced UK energy price changes as known future inflation (target offset)

@@ -62,9 +62,15 @@ def parts_for(code: str, h: int | None = None, parts: dict | None = None) -> tup
 def headline_model(code: str, available=None, h: int | None = None) -> str:
     """The model whose forecast is an economy's headline (at horizon ``h``; None: at any horizon).
 
-    The combination built on fresh information where it was adopted; elsewhere the weighted
-    combination of the models (``regimes``); the plain median where neither is available.
+    The sum of monthly forecasts where it was adopted (``accumulated.HEADLINE``: the US at 12 months); the
+    combination built on fresh information where it was adopted; elsewhere the weighted combination of the
+    models (``regimes``); the plain median where neither is available.
     """
+    from .accumulated import KEY as ACCUMULATED
+    from .accumulated import adopted
+
+    if adopted(code, h) and (available is None or ACCUMULATED in available):
+        return ACCUMULATED
     if parts_for(code, h) and (available is None or KEY in available):
         return KEY
     return WEIGHTED if available is None or WEIGHTED in available else MEDIAN

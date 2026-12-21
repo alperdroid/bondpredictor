@@ -89,3 +89,37 @@ def test_decide_needs_every_window():
     assert not decide(t)["passes"]
     t.loc[t["design"] == "accumulated", "rel_rmse"] = 0.7
     assert decide(t)["passes"]
+
+
+def test_the_us_headline_at_12_months_is_the_sum_of_monthly_forecasts():
+    from bondpredictor.inflation.accumulated import KEY
+    from bondpredictor.inflation.combined import KEY as COMBINED
+    from bondpredictor.inflation.combined import headline_model
+    from bondpredictor.inflation.regimes import WEIGHTED
+
+    assert headline_model("US", None, 12) == KEY
+    assert headline_model("US", [COMBINED, WEIGHTED], 12) == COMBINED  # not forecast: the combination stays
+    assert headline_model("US", None, 6) == COMBINED and headline_model("US") == COMBINED
+    assert headline_model("UK", [WEIGHTED, KEY], 12) == WEIGHTED  # adopted in the US only
+
+
+def test_backtest_series_is_the_median_of_the_accumulated_forecasts():
+    from bondpredictor.inflation.accumulated import KEY, backtest_series
+    from bondpredictor.inflation.scenario import MODELS
+
+    f, _ = _frame()
+    res = {("US", j, m): pd.DataFrame({"forecast": f["pi"] + (f["sa1"] / 12).shift(-j) + k * 0.1, "rw": f["pi"]}).dropna()
+           for j in range(1, 13) for k, m in enumerate(MODELS)}
+    out = backtest_series(res, {"frames": {"US": (f, {})}}, {"US": (12,)})
+    r = out[("US", 12, KEY)]
+    middle = 12 * 0.1 * (len(MODELS) - 1) / 2  # each model is off by 12 x 0.1 k; the median is the middle one
+    assert np.allclose(r["forecast"] - f["tgt12"].reindex(r.index), middle)
+    assert np.allclose(r["rw"], f["pi"].reindex(r.index))
+
+
+def test_the_site_describes_a_mixed_headline():
+    from bondpredictor.inflation.site import headline_info
+
+    info = headline_info("US", {3: "ens:combined", 6: "ens:combined", 12: "ens:accumulated", 24: "ens:combined"})
+    assert info["acc"] == [12] and info["byH"]["12"] == "ens:accumulated" and info["short"] == "Headline model"
+    assert "added up" in info["what"] and info["parts"]

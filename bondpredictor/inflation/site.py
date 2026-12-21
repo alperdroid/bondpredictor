@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from . import combined
+from .accumulated import KEY as ACCUMULATED
 from .combined import headline_model
 from .evaluation import SUBPERIODS, common_sample, subperiod_table, target_month
 from .report import LABELS, NAMES, ORDER, collect
@@ -36,7 +37,7 @@ SHORT = {
     "bart": "BART", "hnn": "Hemisphere net", "mlp": "Neural net (MLP)", "panel:ridge": "Pooled ridge",
     "panel:lgbm": "Pooled boosting", "panel:mrf": "Pooled MRF", "panel:bart": "Pooled BART",
     "panel:hnn": "Pooled hemisphere net", "ens:ml": "Mean of ML", "ens:ml+ucsv": "Half ML, half UCSV",
-    "ens:median": "Median of models", "ens:weighted": "Weighted combination", "ens:combined": "Headline combination", "fm:chronos_bolt": "Chronos-Bolt", "fm:chronos2": "Chronos-2",
+    "ens:median": "Median of models", "ens:weighted": "Weighted combination", "ens:combined": "Headline combination", "ens:accumulated": "Sum of monthly forecasts", "fm:chronos_bolt": "Chronos-Bolt", "fm:chronos2": "Chronos-2",
     "fm:chronos2_cov": "Chronos-2 + macro", "fm:timesfm25": "TimesFM 2.5", "fm:timesfm3": "TimesFM 3.0",
     "fm:timesfm3_cov": "TimesFM 3.0 + macro", "deep:nhits": "N-HiTS", "deep:patchtst": "PatchTST", "deep:tide": "TiDE",
     "deep:lstm": "LSTM",
@@ -59,9 +60,11 @@ def family(m: str) -> str:
 
 # Models whose backtest paths the page can replay.
 PATH_MODELS = ("ucsv", "ridge", "adalasso", "csr", "krr", "rf", "lgbm", "mrf", "bart", "hnn", "mlp", "panel:ridge",
-               "ens:median", "ens:weighted", "ens:combined", "ens:ml+ucsv", "fm:timesfm3_cov", "fm:chronos2_cov", "deep:tide")
+               "ens:median", "ens:weighted", "ens:combined", "ens:accumulated", "ens:ml+ucsv", "fm:timesfm3_cov", "fm:chronos2_cov",
+               "deep:tide")
 # Models listed beside the median in the latest-forecast table.
-LATEST_MODELS = ("ucsv", "ridge", "csr", "krr", "lgbm", "mrf", "hnn", "mlp", "ens:ml+ucsv", "ens:median", "ens:weighted")
+LATEST_MODELS = ("ucsv", "ridge", "csr", "krr", "lgbm", "mrf", "hnn", "mlp", "ens:ml+ucsv", "ens:median", "ens:weighted",
+                 "ens:combined", "ens:accumulated")
 PART_WORDS = {"nowcast": "nowcast", "bottom_up": "bottom-up", "nowcast+survey_anchor": "survey-anchored"}
 
 
@@ -74,6 +77,15 @@ def headline_info(code: str, model) -> dict:
         heads = {int(h): m for h, m in model.items()}
         if len(set(heads.values())) == 1:
             return headline_info(code, next(iter(heads.values())))
+        acc = sorted(h for h, m in heads.items() if m == ACCUMULATED)
+        if acc:  # the sum of monthly forecasts at some horizons (the US at 12 months), the rest as described
+            rest = {h: m for h, m in heads.items() if m != ACCUMULATED}
+            info = dict(headline_info(code, rest)) if rest else {"model": ACCUMULATED, "parts": [], "what": ""}
+            at = " and ".join(str(h) for h in acc)
+            sums = f"the 13 models' forecasts of each of the next {at} months added up"
+            info.update({"short": "Headline model", "byH": {str(h): m for h, m in heads.items()}, "acc": acc,
+                         "what": f"{info['what']} (at {at} months, {sums})" if rest else sums})
+            return info
         short = sorted(h for h, m in heads.items() if m == combined.KEY)
         rest = headline_info(code, next(m for m in heads.values() if m != combined.KEY))
         first = headline_info(code, combined.KEY)
@@ -202,7 +214,8 @@ def site_data(store: dict, results: dict, latest: pd.DataFrame, scenarios: dict 
                     if m == "fm:timesfm3_cov":
                         entry["tfmBand"] = [_r(row["q10"]), _r(row["q90"])]
             out["latest"][c][h] = entry
-            pending = [hh for hh in HORIZONS if hh <= h and combined.parts_for(c, hh) and heads.get(hh) != combined.KEY]
+            pending = [hh for hh in HORIZONS if hh <= h and combined.parts_for(c, hh)
+                       and heads.get(hh) not in (combined.KEY, ACCUMULATED)]
             if pending:  # adopted, but not forecast live (e.g. the euro-area flash estimates are not in yet)
                 out["headline"][c]["pending"] = pending
             if not backtest:

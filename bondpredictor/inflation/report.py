@@ -10,7 +10,7 @@ from .evaluation import (NONLINEAR_ML, SUBPERIODS, add_ensembles, common_sample,
 
 ORDER = ["rw", "ucsv", "ar", "sarima", "ridge", "adalasso", "enet", "di", "3prf", "csr", "krr", "rf", "lgbm", "mrf", "bart",
          "hnn", "mlp", "panel:ridge", "panel:lgbm", "panel:mrf", "panel:bart", "panel:hnn",
-         "ens:ml", "ens:ml+ucsv", "ens:median", "ens:weighted", "ens:combined", "fm:chronos_bolt", "fm:chronos2", "fm:chronos2_cov", "fm:timesfm25",
+         "ens:ml", "ens:ml+ucsv", "ens:median", "ens:weighted", "ens:combined", "ens:accumulated", "fm:chronos_bolt", "fm:chronos2", "fm:chronos2_cov", "fm:timesfm25",
          "fm:timesfm3", "fm:timesfm3_cov", "deep:nhits", "deep:patchtst", "deep:tide", "deep:lstm"]
 LABELS = {
     "rw": "Random walk (no change)", "ucsv": "UCSV (Stock-Watson)", "ar": "AR-type, own inflation only",
@@ -24,6 +24,7 @@ LABELS = {
     "ens:ml": "Mean of non-linear ML", "ens:ml+ucsv": "½ non-linear ML + ½ UCSV", "ens:median": "Median of all models",
     "ens:weighted": "Weighted combination, worst quarter left out",
     "ens:combined": "Headline combination (US: nowcast, bottom-up, survey; euro area to 6 months: flash nowcast, bottom-up, survey)",
+    "ens:accumulated": "Sum of 12 monthly forecasts, median of the 13 models (US headline at 12 months)",
     "part:nowcast": "Part: models with the nowcast", "part:bottom_up": "Part: bottom-up",
     "part:nowcast+survey_anchor": "Part: nowcast models around the survey path",
     "deep:nhits": "N-HiTS (tier 2)", "deep:patchtst": "PatchTST (tier 2)", "deep:tide": "TiDE (tier 2)",
@@ -192,9 +193,10 @@ def latest_section(latest: pd.DataFrame, results: dict, countries) -> list[str]:
          "Every model refitted on all realised data and applied at each economy's latest CPI print.  Where an "
          "economy has a combined forecast, that is its headline; elsewhere the weighted combination of the models "
          "is (the 13 models and three benchmarks, the quarter with the worst record left out, the others weighted "
-         "by accuracy).", ""]
+         "by accuracy).  The US headline at 12 months is instead the sum of 12 monthly forecasts, the median of the "
+         "13 models built that way (adopted 21 December 2026, `docs/inflation_accumulated.md`).", ""]
     show = ["rw", "ucsv", "ridge", "csr", "krr", "lgbm", "mrf", "hnn", "mlp", "ens:ml", "ens:ml+ucsv", "ens:median",
-            "ens:weighted", "part:nowcast", "part:bottom_up", "part:nowcast+survey_anchor", "ens:combined"]
+            "ens:weighted", "part:nowcast", "part:bottom_up", "part:nowcast+survey_anchor", "ens:combined", "ens:accumulated"]
     for c in countries:
         x = latest[latest["country"] == c]
         if x.empty:

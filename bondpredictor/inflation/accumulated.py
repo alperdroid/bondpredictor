@@ -33,6 +33,12 @@ origins where both have a forecast.  Going forward means the full backtest (all 
 rerun with it and the weighted combination compared under the rule used for the earlier changes, before anything
 goes live.  Reported as checks: each model built both ways; the US on Medeiros et al.'s window (origins
 2001-2015); 6 months (the first six monthly forecasts added up); the latest US 12-month forecast both ways.
+
+Outcome (21 December 2026): the rule fails (0.850 against 0.873 over 2000-2026 and 0.835 against 0.873 from 2013, but
+0.918 against 0.908 to 2012, lost in the UK).  In the US the design beats the direct median in both halves, and the
+headline combination over 2000-2026 (0.811 against 0.821 of the no-change error) and from 2013 (0.837 against 0.878),
+though not to 2012 (0.783 against 0.758).  On the project owner's decision, not by the rule, the median of the 13
+models built this way is the US headline at 12 months (``HEADLINE``); every other cell keeps its headline.
 """
 
 from __future__ import annotations
@@ -51,6 +57,16 @@ CODES = ("US", "UK", "JP", "EA")
 TAX = "tax_m"
 YOY_COLUMNS = ("drop_h", "mech_h", "tax_h")
 MEDEIROS = ("2001-01", "2015-12")  # their out-of-sample window (origins)
+KEY = "ens:accumulated"  # the median of the 13 models' accumulated forecasts
+PREFIX = "acc:"  # each model's accumulated forecast in the latest-forecast table
+# Where the median of the accumulated forecasts is the headline (economy -> horizons): adopted on 21 December 2026
+# by the project owner's decision although the rule failed (see the module docstring).
+HEADLINE: dict[str, tuple[int, ...]] = {"US": (12,)}
+
+
+def adopted(code: str, h: int | None) -> bool:
+    """Whether the accumulated forecast is the headline of economy ``code`` at horizon ``h``."""
+    return h is not None and int(h) in HEADLINE.get(code, ())
 
 
 def monthly_change(frame: pd.DataFrame) -> pd.Series:
@@ -240,11 +256,16 @@ def render(table: pd.DataFrame, verdict: dict, fc: dict) -> str:
           "project uses (one model forecasts the change in the y/y rate over the horizon in one step), on the same data "
           "and origins from 2000, in the four economies (`accumulated.py`, where the design and the rule are set out)."), "",
          "* **Decision** (rule fixed before the run): "
-         + ("the accumulated design goes forward to a full rerun." if verdict["passes"] else "the accumulated design is not used.")
+         + ("the accumulated design goes forward to a full rerun." if verdict["passes"] else "the rule fails, so the design is not adopted across the board.")
          + f"  At 12 months the median of the 13 models scores {avg.loc[w, 'accumulated']:.3f} of the no-change error "
          f"built from monthly forecasts against {avg.loc[w, 'direct']:.3f} direct (to 2012: "
          f"{avg.loc['to 2012', 'accumulated']:.3f} against {avg.loc['to 2012', 'direct']:.3f}; from 2013: "
          f"{avg.loc['from 2013', 'accumulated']:.3f} against {avg.loc['from 2013', 'direct']:.3f}), averaged over the four economies."]
+    if HEADLINE:
+        cells = "; ".join(f"{PLACES[c]} at {', '.join(str(h) for h in hs)} months" for c, hs in HEADLINE.items())
+        L.append(f"* **Adopted anyway where it was better: {cells}.**  On the project owner's decision (21 December 2026), "
+                 "not by the rule, the median of the 13 models built this way is the headline there; every other "
+                 "economy and horizon keeps its headline.")
     us = table[(table["economy"] == "US") & (table["horizon"] == 12) & (table["window"] == "Medeiros 2001-2015")]
     if not us.empty:
         v = us.set_index(["design", "model"])["rel_rmse"]
@@ -278,3 +299,60 @@ def render(table: pd.DataFrame, verdict: dict, fc: dict) -> str:
     L += ["", ("Common origins: those where both medians have a forecast and the outcome is known.  Halves by the month "
                "forecast.  The Medeiros window selects origins 2001-2015, as in their paper.")]
     return "\n".join(L) + "\n"
+
+
+def backtest_series(res: dict, store: dict, cells: dict | None = None) -> dict:
+    """``{(economy, h, KEY): frame}`` with ``forecast``, ``rw`` and ``actual`` per origin, for the adopted cells.
+
+    The forecast is the median of the 13 models' accumulated forecasts, at the origins where all 13 have one.
+    """
+    from .scenario import MODELS
+
+    out = {}
+    for c, hs in (HEADLINE if cells is None else cells).items():
+        frame = store["frames"][c][0]
+        for h in hs:
+            med = _median({m: accumulate(res, frame, c, h, m) for m in MODELS}).dropna()
+            if med.empty:
+                continue
+            out[(c, h, KEY)] = pd.DataFrame({"forecast": med, "rw": frame["pi"].reindex(med.index),
+                                             "actual": frame[f"tgt{h}"].reindex(med.index)})
+    return out
+
+
+def latest_accumulated(store: dict, cells: dict | None = None, n_jobs: int = 4) -> pd.DataFrame:
+    """The accumulated forecasts at each economy's latest print, every model refitted on all realised data.
+
+    Rows like those of ``forecast.latest_forecasts``: ``acc:<model>`` for each model and ``ens:accumulated`` for
+    their median (only when all 13 have a forecast).
+    """
+    from .backtest import run_jobs
+    from .forecast import latest_origin
+    from .scenario import MODELS
+
+    cells = HEADLINE if cells is None else cells
+    frames, jobs = {}, []
+    for c, hs in cells.items():
+        frame, groups = store["frames"][c]
+        k = str(latest_origin(frame))
+        for j in range(1, max(hs) + 1):
+            frames[f"{c}|m{j}"] = month_frame(frame, groups, j, c)
+            jobs += [((f"{c}|m{j}", j, s.name), s, {"start": k, "end": k}) for s in specs()]
+    raw = run_jobs(frames, jobs, n_jobs)
+    res = {(key.split("|")[0], j, m): r for (key, j, m), r in raw.items() if isinstance(r, pd.DataFrame) and not r.empty}
+    rows = []
+    for c, hs in cells.items():
+        frame = store["frames"][c][0]
+        k = latest_origin(frame)
+        for h in hs:
+            base = {"country": c, "horizon": h, "latest_print": str(k - 1), "target_month": str(k - 1 + h),
+                    "latest_yoy": float(frame["pi"].loc[k])}
+            vals = {}
+            for m in MODELS:
+                a = accumulate(res, frame, c, h, m)
+                if k in a.index and pd.notna(a.loc[k, "forecast"]):
+                    vals[m] = float(a.loc[k, "forecast"])
+                    rows.append({**base, "model": PREFIX + m, "forecast": vals[m]})
+            if len(vals) == len(MODELS):
+                rows.append({**base, "model": KEY, "forecast": float(np.median(list(vals.values())))})
+    return pd.DataFrame(rows)
