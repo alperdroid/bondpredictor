@@ -1513,7 +1513,8 @@ function renderFindings() {
         if (P.includes("bottom_up")) bits.push(`a bottom-up model of energy, food and core prices${e.code === "JP" ? ", fed by Tokyo's CPI, which is published four weeks before the national index" : ""}`);
         if (P.includes("nowcast+survey_anchor")) bits.push("models anchored on the professional forecasters' path");
         const upTo = HEAD(e.code).upTo ? ` up to ${HEAD(e.code).upTo} months` : "";
-        return `In ${PLACE[e.code]}${upTo} it ${bits.length > 1 ? "averages " : "is "}${listOf(bits)}.`;
+        const where = won.length > 1 ? `In ${PLACE[e.code]}${upTo} it` : `${upTo ? `Up to ${HEAD(e.code).upTo} months it` : "It"}`;
+        return `${where} ${bits.length > 1 ? "averages " : "is "}${listOf(bits)}.`;
       };
       const text = `In ${listOf(won.map(e => PLACE[e.code]))}, the headline is now built on information the other models lack. ${won.map(describe).join(" ")} Twelve months ahead it scores ${listOf(scored.map(e => `${rel(e.code, "ens:combined").toFixed(2)} of the no-change error in ${PLACE[e.code]} against ${rel(e.code, "ens:median").toFixed(2)} for the median of all models`))}.` +
         (kept.filter(e => !HEAD(e.code).pending).length ? ` In ${listOf(kept.filter(e => !HEAD(e.code).pending).map(e => PLACE[e.code]))} it did not pass the test in both halves of the backtest, so the headline there is the weighted combination of the main models.` : "") +

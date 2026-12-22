@@ -549,6 +549,12 @@ def cmd_regimes(args):
 
     store = load_frames(args)
     res_dir = Path(args.results)
+    if args.now_only:  # new prints: refresh each economy's regime path and state now; the study and its write-up stay
+        study = pd.read_pickle(res_dir / "regimes.pkl")
+        study["regimes"] = RS.regime_set({c: f[0] for c, f in store["frames"].items()})
+        pd.to_pickle(study, res_dir / "regimes.pkl")
+        print(f"updated the regime paths in {res_dir / 'regimes.pkl'} (study and {args.out} unchanged)")
+        return
     results = pd.read_pickle(res_dir / "results.pkl")
     t0 = time.time()
     vix = None
@@ -676,8 +682,19 @@ def cmd_stickiness(args):
     frames = {c: f[0] for c, f in store["frames"].items()}
     res_dir = Path(args.results)
     regs = regime_set(frames)
+    from .stickiness import CODES, elevated_prob, regime_forecasts
+
+    if args.now_only:  # new prints: refresh the regime forecasts now and the probability paths; tests and write-up stay
+        S = pd.read_pickle(res_dir / "stickiness.pkl")
+        S["now"] = {(m, c): regime_forecasts(frames[c], regs[m][c], m) for m in ("hmm", "levels") for c in CODES}
+        S["paths"] = {m: {c: elevated_prob(regs[m][c], m, frames[c].index).dropna() for c in frames} for m in ("hmm", "levels")}
+        pd.to_pickle(S, res_dir / "stickiness.pkl")
+        for c in CODES:
+            nh = S["now"][("hmm", c)]
+            print(f"{c} {nh['origin']}: elevated-regime probability {nh['p_elev']:.3f}, stickiness adds {nh['elevated'] - nh['normal']:+.2f}")
+        print(f"updated {res_dir / 'stickiness.pkl'} ({args.report} unchanged)")
+        return
     S = study(frames, pd.read_pickle(res_dir / "results.pkl"), load_history(), regs, n_boot=args.n_boot)
-    from .stickiness import elevated_prob
 
     S["paths"] = {m: {c: elevated_prob(regs[m][c], m, frames[c].index).dropna() for c in frames} for m in ("hmm", "levels")}
     lat = pd.read_csv(res_dir / "latest.csv")
@@ -879,6 +896,7 @@ def build_parser():
     rg.add_argument("--out", default="docs/inflation_regimes.md")
     rg.add_argument("--cache", default=None)
     rg.add_argument("--max-age", type=float, default=7.0, help="days before the cached VIX download is refreshed")
+    rg.add_argument("--now-only", action="store_true", help="after new prints: refresh the regime paths only")
     rg.set_defaults(func=cmd_regimes)
 
     rep = sub.add_parser("report", parents=[common])
@@ -980,6 +998,7 @@ def build_parser():
     sk.add_argument("--results", default="output/inflation")
     sk.add_argument("--report", default="docs/inflation_stickiness.md")
     sk.add_argument("--n-boot", type=int, default=1000)
+    sk.add_argument("--now-only", action="store_true", help="after new prints: refresh the forecasts now and the paths only")
     sk.set_defaults(func=cmd_stickiness)
 
     cb = sub.add_parser("calibrate", parents=[common], help="80%% and 50%% ranges that cover what they claim")

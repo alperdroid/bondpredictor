@@ -344,9 +344,11 @@ ones afterwards.  See `docs/inflation_transforms.md`.
 
 To refresh the forecasts after new CPI prints without rerunning the backtest:
 `build`, `forecast`, `scenarios`, `foundation --models timesfm3_cov chronos2_cov
---start <a recent month>`, then `site` (it reuses the backtest embedded in the
-last built page when `output/inflation/results.pkl` is missing) and
-`report --latest-only`.  The weighted combination needs the stored backtests
+--start <the new origin> --end <the new origin> --out <a scratch directory>`
+(then append its rows to `output/inflation/foundation.pkl`), `rewind`,
+`regimes --now-only`, `stickiness --now-only`, then `site` (it reuses the
+backtest embedded in the last built page when `output/inflation/results.pkl`
+is missing) and `report --latest-only`.  The weighted combination needs the stored backtests
 (`results unpack`); `forecast --reweight` recomputes it and its weights from
 the forecasts on disk without refitting any model.
 
@@ -671,12 +673,13 @@ Further results:
   What does differ is how energy shocks spread, an exploratory finding: in
   the US, 0.27 of the energy gap passes into core within a year in the normal
   regime and 0.88 in the elevated one (level thresholds: 0.09 against 0.98,
-  interval excluding zero).  The US is in the normal regime now.  The
-  elevated regime's stickiness would add 0.7 to 1.2 points to the 12-month
-  forecast, about 3.5% to 4.0% instead of 2.8% (2.9% to 3.4% against the
-  combination's 2.2%, the US 12-month headline until 21 December).  The
-  site shows that figure and the regime probability on each economy's card
-  and in the regime section.  Giving the 13 models the pass-through directly did not help
+  interval excluding zero).  The US is in the normal regime now.  With
+  prices to November the elevated regime's stickiness would add 0.6 to 0.9
+  points to the 12-month forecast, about 3.3% to 3.6% instead of 2.7% (0.7
+  to 1.2 points with prices to October, as in the write-up).  The site shows
+  that figure and the regime probability on each economy's card and in the
+  regime section (`stickiness --now-only` and `regimes --now-only` refresh
+  both after new prints without rerunning the studies).  Giving the 13 models the pass-through directly did not help
   either (`docs/inflation_passthrough.md`, `passthrough.py`).  The extra
   input was the energy gap times core's 6-month pace above 2%.  Under a rule
   set before the run, the median scored 0.819 of the no-change error with it
@@ -816,21 +819,22 @@ What it says:
   (the surge broke past error patterns); the foundation models' own
   quantiles are the best calibrated, BART's posterior covers only ~30%.
 
-Latest forecasts, 2 December 2026, consumer prices to October and the
-national euro-area flash estimates for November (headline / TimesFM 3 +
-covariates; the headline is the combined forecast for the US and, up to 6
-months, the euro area, and the weighted combination of the 13 tier-1 country
-models and three benchmarks elsewhere; the US 12-month headline is, since 21
-December, the 13 models' forecasts of each of the next 12 months added up,
-2.8% against 2.2% for the combination; the UK 3-month forecast includes the
-January 2027 energy price cap, TimesFM's does not):
+Latest forecasts, 22 December 2026, consumer prices to November
+(headline / TimesFM 3 + covariates; the headline is the combined forecast for
+the US and the weighted combination of the 13 tier-1 country models and three
+benchmarks elsewhere; the US 12-month headline is, since 21 December, the 13
+models' forecasts of each of the next 12 months added up, 2.7% against 2.3%
+for the combination; the euro area's flash-fed combination returns at 3 and 6
+months once the December national flash estimates are out in early January,
+and until then its headline there is the weighted combination; the UK 3-month
+forecast includes the January 2027 energy price cap, TimesFM's does not):
 
 | | Latest y/y | 3 months | 12 months | 24 months |
 |---|---|---|---|---|
-| US (Oct 2026) | 3.9% | 3.5 / 3.7 (Jan 2027) | 2.8 / 3.1 (Oct 2027) | 2.4 / 2.9 (Oct 2028) |
-| UK (Oct 2026) | 3.6% | 4.4 / 3.8 (Jan 2027) | 3.8 / 3.7 (Oct 2027) | 3.2 / 3.3 (Oct 2028) |
-| Japan (Oct 2026) | 2.4% | 2.7 / 2.6 (Jan 2027) | 2.4 / 2.5 (Oct 2027) | 2.5 / 2.0 (Oct 2028) |
-| Euro area (Oct 2026) | 4.0% | 3.9 / 3.9 (Jan 2027) | 3.1 / 3.4 (Oct 2027) | 2.6 / 2.8 (Oct 2028) |
+| US (Nov 2026) | 3.6% | 3.3 / 3.8 (Feb 2027) | 2.7 / 3.3 (Nov 2027) | 2.6 / 3.0 (Nov 2028) |
+| UK (Nov 2026) | 3.5% | 4.4 / 3.8 (Feb 2027) | 3.7 / 3.7 (Nov 2027) | 2.9 / 3.3 (Nov 2028) |
+| Japan (Nov 2026) | 2.5% | 3.7 / 2.9 (Feb 2027) | 2.9 / 2.8 (Nov 2027) | 2.4 / 2.3 (Nov 2028) |
+| Euro area (Nov 2026) | 3.6% | 3.8 / 3.7 (Feb 2027) | 2.9 / 3.2 (Nov 2027) | 2.5 / 2.6 (Nov 2028) |
 
 The typical 12-month error is 1.2–1.8 pp, and TimesFM's 80% bands at 12
 months are about ±1.5 pp, so treat these as central scenarios.
