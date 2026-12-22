@@ -5,14 +5,15 @@ year-on-year inflation rate h months after the latest print, scored against a no
 For each paper we recomputed our backtest on its window and against its benchmark where we could.  Figures
 below 1 beat the benchmark.  Paper figures were read from the papers themselves (preprint or working-paper
 versions where the journal versions could not be fetched); "derived" marks our own arithmetic on printed figures.
-Comparison made on 19 December 2026.
+Comparison made on 19 December 2026; US 12-month headline figures updated on 22 December 2026, after it became the
+sum of 12 monthly forecasts (21 December).
 
 ## Where the comparison is close
 
 | Paper | Target, benchmark, sample | Their result | Ours on the same window |
 |---|---|---|---|
-| Medeiros, Vasconcelos, Veiga, Zilberman (2021), US | 12-month CPI inflation ahead vs no change of the trailing 12-month rate; revised FRED-MD, rolling windows | Random forest 0.74 (2001-2015), 0.87 (1990-2000); ridge 0.86, lasso 0.91, factor 1.10, AR 1.21, UCSV 0.89 (2001-2015) | Headline 0.80 (2001-2015); weighted combination 0.89, 0.98; our random forest 0.89, 1.16; our UCSV 0.75, 1.08; MRF 0.83 (2001-2015).  Built their way, from 12 monthly forecasts added up: median of the 13 models 0.82 (one step: 0.91), random forest 0.78 (2001-2015; `inflation_accumulated.md`) |
-| Goulet Coulombe (2024), macroeconomic random forest, US | 12-month CPI inflation; 2003-2014; ratios printed vs AR, re-based to the Atkeson-Ohanian no-change forecast | Best variant 0.74, random forest 0.97 (derived: their ratio to AR divided by the AO-12 column) | Headline 0.81, MRF 0.83, random forest 0.89, UCSV 0.75 |
+| Medeiros, Vasconcelos, Veiga, Zilberman (2021), US | 12-month CPI inflation ahead vs no change of the trailing 12-month rate; revised FRED-MD, rolling windows | Random forest 0.74 (2001-2015), 0.87 (1990-2000); ridge 0.86, lasso 0.91, factor 1.10, AR 1.21, UCSV 0.89 (2001-2015) | Headline 0.82 (2001-2015): since 21 December it is built their way, from 12 monthly forecasts added up, the median of the 13 models (one step: 0.91; the combination it replaced: 0.80); built that way our random forest scores 0.78 (`inflation_accumulated.md`).  Weighted combination 0.89, 0.98; our one-step random forest 0.89, 1.16; our UCSV 0.75, 1.08; MRF 0.83 (2001-2015) |
+| Goulet Coulombe (2024), macroeconomic random forest, US | 12-month CPI inflation; 2003-2014; ratios printed vs AR, re-based to the Atkeson-Ohanian no-change forecast | Best variant 0.74, random forest 0.97 (derived: their ratio to AR divided by the AO-12 column) | Headline 0.82 (the combination it replaced: 0.81), MRF 0.83, random forest 0.89, UCSV 0.75 |
 | Lenza, Moutachaker, Paredes (2023/2025), euro area | HICP y/y vs no change; forecasts each quarter, targets 2002-2022, revised data | Quantile regression forest 0.81, 0.83, 1.05 at 3, 6, 12 months; Eurosystem staff projections 0.65, 0.85, 0.88 (derived from printed RMSE levels) | Headline 0.78, 0.84, 1.00 |
 | Joseph, Potjagailo, Kalamara, Chakraborty, Kapetanios (BoE, 2022 version), UK | CPI y/y vs a direct AR(2); targets 2009m1-2021m11 | Main table (CPI items as predictors): best 0.98, 0.84 (ridge), 0.96 at 3, 6, 12 months, random forest 0.99, 1.07, 1.21; with macro predictors, lasso 0.92, 0.97, 0.99 | Against our AR-type benchmark: 0.82, 0.90, 0.91 |
 
@@ -42,14 +43,16 @@ Comparison made on 19 December 2026.
   quantile regression forest; UK ahead of the Bank of England's machine-learning models at 3 and 12 months,
   behind its ridge at 6).  No
   paper reports the US y/y rate at 3 months against no change; ours is 0.58-0.60.
-* **12 months, US, before 2020**: the best published models score about 0.74, our headline about 0.80, and our
-  single machine-learning models 0.83-1.09 on the same windows.  The published studies use revised data with all
+* **12 months, US, before 2020**: the best published models score about 0.74, our headline 0.82 (0.80 for the
+  combination it replaced), and our single machine-learning models 0.83-1.09 on the same windows (0.78 for our
+  random forest built from monthly forecasts).  The published studies use revised data with all
   predictors treated as available at each date, and Medeiros et al. add a November 2008 dummy; ours shift every
   series by its publication lag.  Our UCSV (0.75) matches their best.
-* **12 months, 2020-2025**: none of these papers covers it with printed ratios.  Our headline scores 0.84 there,
-  against 1.02 for the UCSV.
+* **12 months, 2020-2025**: none of these papers covers it with printed ratios.  Our headline scores 0.79 there
+  (0.84 for the combination it replaced), against 1.02 for the UCSV.
 * **Professional forecasters** remain ahead at 12 months: the US Survey of Professional Forecasters 0.77 against
-  our headline's 0.82 (2000-2025, `docs/inflation_surveys.csv`); Eurosystem staff 0.88 against 1.00 for the euro
+  our headline's 0.82 (2000-2025, `docs/inflation_surveys.csv`; Diebold-Mariano p = 0.48, so not a significant
+  gap); Eurosystem staff 0.88 against 1.00 for the euro
   area (2002-2022, above).
 
 ## Sources read

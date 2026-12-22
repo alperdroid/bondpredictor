@@ -691,11 +691,14 @@ Further results:
   - 3 to 6 months: as good as or better than the comparable published
     figures.
   - US, 12 months, before 2020: behind the best (Medeiros et al.'s random
-    forest 0.74 of the no-change error over 2001-2015, against 0.80 for our
-    headline).  Those studies use revised data with every predictor treated
-    as available at once.
-  - 2020-2025: no paper covers it with printed ratios.
-  - Professional forecasters and Eurosystem staff stay ahead at 12 months.
+    forest 0.74 of the no-change error over 2001-2015, against 0.82 for our
+    headline, the sum of monthly forecasts since 21 December; 0.80 for the
+    combination it replaced).  Those studies use revised data with every
+    predictor treated as available at once.
+  - 2020-2025: no paper covers it with printed ratios; our headline scores
+    0.79 there.
+  - Professional forecasters and Eurosystem staff stay ahead at 12 months
+    (US survey 0.77 against 0.82, not a significant gap).
 * **Twelve monthly forecasts added up, against one step**
   (`docs/inflation_accumulated.md`, `accumulated.py`).  Medeiros et al.
   forecast each of the next 12 months separately and add them up.  The 13
