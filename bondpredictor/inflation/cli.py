@@ -761,6 +761,36 @@ def cmd_accumulated(args):
     print(f"wrote {args.report}")
 
 
+def cmd_gap(args):
+    """Closing the US 12-month gap with the published models (gap.py): candidates, the rule, docs/inflation_gap.md."""
+    import numpy as np
+
+    from .forecast import latest_origin
+    from .gap import CODE, H, PAPER_WINDOWS, RULE_WINDOWS, build, decide, dm_against_headline, render, score
+    from .pilot import extra_columns, nowcast, nowcast_signal
+    from .report import collect
+
+    res_dir = Path(args.results)
+    store = load_frames(args)
+    frame = store["frames"][CODE][0]
+    dl = Downloader(offline=True)  # the cached pump prices of the latest build
+    now = nowcast(frame, nowcast_signal(extra_columns(dl, CODE, frame.index)[0], CODE))
+    full = with_combined(with_weighted(pd.read_pickle(res_dir / "results.pkl")), res_dir)
+    series = build(pd.read_pickle(res_dir / "accumulated.pkl"), collect(full, CODE, H), frame, now)
+    table, papers = score(series, RULE_WINDOWS), score(series, PAPER_WINDOWS)
+    dm, verdict = dm_against_headline(series), decide(table)
+    pd.concat([table, papers]).to_csv(res_dir / "gap_table.csv", index=False)
+    k = latest_origin(frame)
+    latest = {m: float(r["forecast"].get(k, np.nan)) for m, r in series.items()}
+    latest = {"origin": str(k), "target": str(k - 1 + H), **{m: v for m, v in latest.items() if np.isfinite(v)}}
+    Path(args.report).write_text(render(table, papers, dm, verdict, latest))
+    print(table.pivot(index="model", columns="window", values="rel").round(3).to_string())
+    print(papers.pivot(index="model", columns="window", values="rel").round(3).to_string())
+    print(dm.round(3).to_string())
+    print("best:", verdict["best"], verdict["checks"], "adopt" if verdict["adopt"] else "headline stays")
+    print(f"wrote {args.report}")
+
+
 def cmd_caps(args):
     """The UK energy-price-cap study (cap_study.py): backtest with and without the offset, docs/inflation_caps.md."""
     from dataclasses import replace
@@ -993,6 +1023,11 @@ def build_parser():
     ac.add_argument("--rerun", action="store_true", help="run the backtests even if output/inflation/accumulated.pkl exists")
     ac.add_argument("--resume", action="store_true", help="keep the backtests saved by an interrupted run")
     ac.set_defaults(func=cmd_accumulated)
+
+    gp = sub.add_parser("gap", parents=[common], help="US 12 months: candidates to close the gap with the published models")
+    gp.add_argument("--results", default="output/inflation")
+    gp.add_argument("--report", default="docs/inflation_gap.md")
+    gp.set_defaults(func=cmd_gap)
 
     sk = sub.add_parser("stickiness", parents=[common], help="how sticky inflation is in each regime")
     sk.add_argument("--results", default="output/inflation")
