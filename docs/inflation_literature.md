@@ -47,7 +47,11 @@ sum of 12 monthly forecasts (21 December).
   combination it replaced), and our single machine-learning models 0.83-1.09 on the same windows (0.78 for our
   random forest built from monthly forecasts).  The published studies use revised data with all
   predictors treated as available at each date, and Medeiros et al. add a November 2008 dummy; ours shift every
-  series by its publication lag.  Our UCSV (0.75) matches their best.
+  series by its publication lag.  Our UCSV (0.75) matches their best.  Most of the gap comes from forecasts made
+  from mid-2007 to mid-2009, when the monthly models carried the 2008 oil spike forward.  A test of four ways to
+  close it (rule fixed before scoring, `docs/inflation_gap.md`) failed: leaning on the UCSV trend reaches 0.77 on
+  these windows but scores 0.87-0.90 over 2020-2026 against the headline's 0.79, and the nowcast for the month
+  under way helps before 2013 but not after.
 * **12 months, 2020-2025**: none of these papers covers it with printed ratios.  Our headline scores 0.79 there
   (0.84 for the combination it replaced), against 1.02 for the UCSV.
 * **Professional forecasters** remain ahead at 12 months: the US Survey of Professional Forecasters 0.77 against

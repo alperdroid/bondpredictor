@@ -766,7 +766,17 @@ def cmd_gap(args):
     import numpy as np
 
     from .forecast import latest_origin
-    from .gap import CODE, H, PAPER_WINDOWS, RULE_WINDOWS, build, decide, dm_against_headline, render, score
+    from .gap import (
+        CODE,
+        PAPER_WINDOWS,
+        RULE_WINDOWS,
+        H,
+        build,
+        decide,
+        dm_against_headline,
+        render,
+        score,
+    )
     from .pilot import extra_columns, nowcast, nowcast_signal
     from .report import collect
 

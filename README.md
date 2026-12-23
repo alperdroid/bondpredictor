@@ -694,7 +694,10 @@ Further results:
     forest 0.74 of the no-change error over 2001-2015, against 0.82 for our
     headline, the sum of monthly forecasts since 21 December; 0.80 for the
     combination it replaced).  Those studies use revised data with every
-    predictor treated as available at once.
+    predictor treated as available at once.  A test of four ways to close
+    the gap (rule fixed first, `inflation gap`, docs/inflation_gap.md)
+    failed: leaning on the smooth UCSV trend gets to 0.77 on their window
+    but costs the years since 2020 (0.87-0.90 against 0.79).
   - 2020-2025: no paper covers it with printed ratios; our headline scores
     0.79 there.
   - Professional forecasters and Eurosystem staff stay ahead at 12 months

@@ -30,6 +30,13 @@ origins 2000-2026 replaces the headline if it scores lower than the headline ove
 to 2012 and from 2013), and over origins 2020-2026.  Otherwise the headline stays.  Reported, not part of the rule:
 the published papers' windows (origins 2001-2015 and 2003-2014), a Diebold-Mariano test against the headline, and
 each candidate at the latest origin.
+
+Outcome (23 December 2026): the rule fails and the headline stays.  The best candidate over 2000-2026, the month
+under way from the nowcast (0.805 against 0.811), is better to 2012 (0.776 against 0.795) but not from 2013 (0.832
+against 0.827) nor over 2020-2026 (0.794 against 0.787); Diebold-Mariano p = 0.42.  Shrinking towards the UCSV trend
+closes about half the gap on the papers' windows (0.77 against 0.82 for half UCSV or a third each) but costs the
+years since 2020 (0.87 to 0.90 against 0.79): the papers' windows reward a smooth forecast, the years since 2020 do
+not.  docs/inflation_gap.md.
 """
 
 from __future__ import annotations
